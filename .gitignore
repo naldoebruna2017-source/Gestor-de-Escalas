@@ -1,0 +1,36 @@
+# Dependências
+node_modules
+
+# Build
+dist
+dist-ssr
+coverage
+*.tsbuildinfo
+
+# Variáveis de ambiente (nunca versionar segredos)
+.env
+.env.*
+!.env.example
+*.local
+
+# Supabase local
+supabase/.temp
+supabase/.branches
+supabase/signing_keys.json
+
+# Vercel
+.vercel
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editor / SO
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.sw?

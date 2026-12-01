@@ -1,0 +1,98 @@
+# Arquitetura
+
+## Visão geral
+
+SPA (React + Vite) hospedada na Vercel que fala **diretamente** com o Supabase usando a chave
+pública. Não há backend próprio: a autorização é garantida no banco por **privilégios de tabela +
+Row Level Security + triggers**. Operações que exigem atomicidade ou privilégio elevado (ex.:
+publicar uma escala) serão funções PostgreSQL `SECURITY DEFINER` chamadas via RPC.
+
+```
+Navegador (React)
+  │  supabase-js (publishable key + JWT do usuário)
+  ▼
+Supabase API (PostgREST / Auth)
+  │  role "authenticated" + claims do JWT
+  ▼
+PostgreSQL ── GRANTs ── RLS (private.is_staff / is_admin / current_employee_id)
+          └── triggers (validação, timestamps, auditoria)
+```
+
+A interface esconde o que o usuário não pode fazer, mas **nunca** é a barreira de segurança: um
+usuário que chame a API diretamente encontra as mesmas restrições.
+
+## Estrutura de pastas
+
+```
+src/
+  app/            Composição: App, providers, router, guards de rota
+  components/
+    ui/           Componentes shadcn/ui (código-fonte local, estilo new-york v4)
+    common/       Componentes compartilhados do app (PageHeader, avisos, loaders)
+  layouts/        AppLayout, sidebar, menu do usuário, definição da navegação
+  features/       Uma pasta por domínio; cada uma contém páginas, componentes e hooks próprios
+    auth/         Contexto de sessão, login, guards (RequireAuth / RequireRole)
+    dashboard/    Dashboard (dados de demonstração na Fase 1 — demo-data.ts)
+    schedules/ employees/ shifts/ absences/ reports/ settings/ my-schedule/
+  hooks/          Hooks genéricos (media query, estado persistido de UI)
+  lib/            Infra: validação de env, cliente Supabase, QueryClient, cn()
+  services/       Acesso a dados (única camada que chama o Supabase)
+  schemas/        Schemas Zod (formulários e validação de entrada)
+  types/          database.types.ts (formato do `supabase gen types`) e tipos de domínio
+  utils/          Funções puras: datas/horários (fuso, jornadas noturnas), metadados da escala
+supabase/
+  config.jsonc    Configuração do Supabase CLI (ambiente local)
+  migrations/     Migrations SQL versionadas (fonte da verdade do schema)
+  seed.sql        Seed local — sem dados fictícios
+tests/
+  unit/ components/   Vitest + Testing Library
+  database/           Stub mínimo do Supabase + suíte SQL de segurança/integridade
+scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda tests/database
+```
+
+### Regras de dependência
+
+- `features/*` podem importar `components`, `hooks`, `lib`, `services`, `schemas`, `types`, `utils`.
+- `services/*` são a **única** camada que usa `getSupabase()`; componentes consomem services por
+  meio de hooks do TanStack Query.
+- `utils/*` são puros (sem React, sem rede) e cobertos por testes unitários.
+- `components/ui/*` não conhecem o domínio.
+
+## Decisões
+
+| Tema                  | Decisão                                                                                | Motivo                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Roteamento            | React Router 7 (`createBrowserRouter`), páginas com `lazy()`                           | Code splitting por rota (Recharts só carrega no dashboard)                                                              |
+| Estado de servidor    | TanStack Query; sem store global                                                       | Cache, revalidação e estados de carregamento padronizados                                                               |
+| Sessão                | `AuthProvider` escuta `onAuthStateChange`; perfil buscado via Query                    | Papel vem do banco (`profiles.role`), nunca do JWT ou metadados do cliente                                              |
+| Autorização na UI     | `RequireAuth`, `RequireRole`, navegação filtrada por papel                             | Conveniência visual; a garantia real é a RLS                                                                            |
+| Variáveis de ambiente | Validadas com Zod na inicialização; chaves secretas são rejeitadas                     | Falha explícita em vez de tela em branco; evita vazar `service_role`                                                    |
+| Datas                 | `date-fns` + `@date-fns/tz`; datas de calendário como `YYYY-MM-DD`                     | Evita deslocamentos de fuso; regras de jornada noturna espelham o SQL                                                   |
+| Tema                  | Somente escuro; tokens CSS em `src/index.css` (`--success`, `--day-off`, `--special`…) | Identidade visual pedida; cores de domínio centralizadas                                                                |
+| shadcn/ui             | Componentes versionados no repositório (`components.json` configurado)                 | O registro `ui.shadcn.com` estava inacessível no ambiente de criação; o CLI funciona normalmente para novos componentes |
+| Lint/format           | oxlint + Prettier (com ordenação de classes Tailwind)                                  | Padrão do template Vite atual; rápido                                                                                   |
+| Rascunho × publicação | Tabelas separadas (`schedule_entries` × `published_schedule_entries`)                  | Funcionários nunca veem rascunhos; editar não altera o que já foi publicado                                             |
+
+## Papéis
+
+| Papel      | Pode                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------- |
+| `admin`    | Tudo, inclusive alterar papéis, desativar usuários, configurações do negócio e exclusões físicas                |
+| `manager`  | Operação diária: funcionários, cargos, turnos, períodos, escalas, ausências, notificações, leitura da auditoria |
+| `employee` | Ler o próprio perfil/cadastro, a própria escala **publicada**, as próprias ausências e notificações             |
+
+## Segurança
+
+- Nenhuma chave secreta no frontend; `.env*` fora do git (exceto `.env.example`).
+- Senhas gerenciadas exclusivamente pelo Supabase Auth; cadastro público desativado.
+- Login com redirecionamento apenas para caminhos internos (sem _open redirect_).
+- Cabeçalhos HTTP de segurança e `noindex` configurados (`vercel.json`, `index.html`).
+- Detalhes de banco/RLS em [DATABASE.md](./DATABASE.md).
+
+## Testes
+
+- **Unitários/componentes** (`npm test`): utilitários de data/jornada, validação de env, schemas,
+  tradução de erros, navegação por papel, guards e fluxo de login.
+- **Banco** (`npm run test:db`): aplica as migrations em PostgreSQL real e verifica ~57 cenários de
+  segurança e integridade (RLS por papel, escalonamento de privilégio, sobreposição de turnos,
+  jornadas noturnas, auditoria etc.). Roda na CI.

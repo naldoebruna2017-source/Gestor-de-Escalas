@@ -1,0 +1,151 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+/*
+ * Tema único: escuro, fundo grafite.
+ * Tokens semânticos seguem a convenção do shadcn/ui e acrescentam cores de
+ * domínio para a escala (trabalho, folga, horário especial, ausências).
+ */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: dark;
+  --radius: 0.625rem;
+
+  /* Superfícies (grafite) */
+  --background: oklch(0.185 0.006 264);
+  --foreground: oklch(0.955 0.004 264);
+  --card: oklch(0.218 0.007 264);
+  --card-foreground: oklch(0.955 0.004 264);
+  --popover: oklch(0.228 0.008 264);
+  --popover-foreground: oklch(0.955 0.004 264);
+  --muted: oklch(0.262 0.008 264);
+  --muted-foreground: oklch(0.708 0.012 264);
+  --accent: oklch(0.275 0.01 264);
+  --accent-foreground: oklch(0.965 0.004 264);
+  --border: oklch(0.3 0.009 264);
+  --input: oklch(0.32 0.01 264);
+  --ring: oklch(0.62 0.13 250);
+
+  /* Ações */
+  --primary: oklch(0.93 0.006 264);
+  --primary-foreground: oklch(0.21 0.008 264);
+  --secondary: oklch(0.275 0.01 264);
+  --secondary-foreground: oklch(0.955 0.004 264);
+  --destructive: oklch(0.64 0.2 25);
+  --destructive-foreground: oklch(0.98 0.005 25);
+
+  /* Indicadores de domínio */
+  --success: oklch(0.72 0.16 152);
+  --success-foreground: oklch(0.2 0.04 152);
+  --success-muted: oklch(0.72 0.16 152 / 0.14);
+  --day-off: oklch(0.66 0.19 24);
+  --day-off-muted: oklch(0.66 0.19 24 / 0.15);
+  --special: oklch(0.68 0.15 250);
+  --special-muted: oklch(0.68 0.15 250 / 0.15);
+  --warning: oklch(0.8 0.15 80);
+  --warning-muted: oklch(0.8 0.15 80 / 0.14);
+  --vacation: oklch(0.7 0.14 300);
+  --vacation-muted: oklch(0.7 0.14 300 / 0.15);
+  --time-bank: oklch(0.74 0.11 195);
+  --time-bank-muted: oklch(0.74 0.11 195 / 0.15);
+
+  /* Gráficos */
+  --chart-1: #3fa863; /* validado (dataviz) contra a superfície do card */
+  --chart-2: #4a9be8;
+  --chart-3: oklch(0.66 0.19 24);
+  --chart-4: oklch(0.8 0.15 80);
+  --chart-5: oklch(0.7 0.14 300);
+
+  /* Sidebar */
+  --sidebar: oklch(0.165 0.006 264);
+  --sidebar-foreground: oklch(0.86 0.006 264);
+  --sidebar-primary: oklch(0.68 0.15 250);
+  --sidebar-primary-foreground: oklch(0.98 0.004 264);
+  --sidebar-accent: oklch(0.245 0.009 264);
+  --sidebar-accent-foreground: oklch(0.97 0.004 264);
+  --sidebar-border: oklch(0.26 0.008 264);
+  --sidebar-ring: oklch(0.62 0.13 250);
+}
+
+@theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-muted: var(--success-muted);
+  --color-day-off: var(--day-off);
+  --color-day-off-muted: var(--day-off-muted);
+  --color-special: var(--special);
+  --color-special-muted: var(--special-muted);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+  --color-vacation: var(--vacation);
+  --color-vacation-muted: var(--vacation-muted);
+  --color-time-bank: var(--time-bank);
+  --color-time-bank-muted: var(--time-bank-muted);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply min-h-dvh bg-background font-sans text-foreground antialiased;
+    font-feature-settings:
+      'ss01' on,
+      'cv11' on;
+  }
+
+  ::selection {
+    background-color: oklch(0.68 0.15 250 / 0.35);
+  }
+}

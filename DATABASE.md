@@ -1,0 +1,139 @@
+# Banco de dados
+
+PostgreSQL (Supabase). O schema é definido **somente** por migrations em `supabase/migrations`,
+aplicadas em ordem:
+
+| Migration                              | Conteúdo                                                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `20261201120000_foundation.sql`        | Extensão `btree_gist`, schema `private`, enums, funções utilitárias, `profiles`, funções de autorização, `business_settings` |
+| `20261201120100_core_tables.sql`       | Demais tabelas, índices, constraints, triggers de validação, `updated_at` e auditoria                                        |
+| `20261201120200_security_policies.sql` | Privilégios (GRANT/REVOKE) e políticas RLS                                                                                   |
+
+Nunca edite uma migration já aplicada em produção: crie uma nova.
+
+## Diagrama
+
+```
+auth.users 1─1 profiles ─┬─< notifications
+                         └─(0..1)─ employees >─ departments
+                                       │   └──> positions >─ departments
+                                       ├─< absences
+                                       ├─< schedule_entries >─ schedule_periods
+                                       │        └──> shift_templates
+                                       └─< published_schedule_entries >─ schedule_periods
+business_settings (linha única)      audit_logs (gravado por trigger)
+```
+
+## Tabelas
+
+| Tabela                       | Finalidade                                                                              | Exclusão                             |
+| ---------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------ |
+| `profiles`                   | Um por usuário do Auth: nome, email, `role`, `is_active`                                | Cascata ao remover o usuário do Auth |
+| `business_settings`          | Linha única (`id = 1`): nome, fuso, início da semana, limites da CLT                    | —                                    |
+| `departments`                | Setores (salão, cozinha, bar…)                                                          | Lógica (`deleted_at`)                |
+| `positions`                  | Cargos, opcionalmente ligados a um setor                                                | Lógica                               |
+| `employees`                  | Funcionários; `profile_id` opcional liga ao login                                       | Lógica                               |
+| `shift_templates`            | Modelos de turno reutilizáveis (`gross_minutes`, `is_overnight` gerados)                | Lógica / `is_active`                 |
+| `schedule_periods`           | Período da escala (até 31 dias); status, versão publicada, flag de alterações pendentes | Lógica                               |
+| `schedule_entries`           | **Rascunho**: um lançamento por funcionário/data/turno                                  | Física (auditada)                    |
+| `published_schedule_entries` | **Versão publicada** vigente (cópia imutável via API)                                   | Cascata do período                   |
+| `absences`                   | Férias, atestados, faltas, folgas, banco de horas por intervalo de datas                | `status = cancelled`                 |
+| `notifications`              | Notificações por destinatário                                                           | Pelo destinatário                    |
+| `audit_logs`                 | Histórico de alterações                                                                 | Nunca (imutável via API)             |
+
+### Enums
+
+- `app_role`: `admin`, `manager`, `employee`
+- `schedule_entry_type`: `work` (Trabalho), `day_off` (Folga), `vacation` (Férias),
+  `medical_leave` (Atestado), `absence` (Falta), `time_bank` (Banco de horas)
+- `absence_type`: os mesmos, exceto `work`
+- `absence_status`: `pending`, `approved`, `rejected`, `cancelled`
+- `schedule_period_status`: `draft`, `published`, `archived`
+- `employment_status`: `active`, `on_leave`, `terminated`
+
+## Regras de negócio no banco
+
+**Jornadas e escala**
+
+- Horários são `time` locais; `work_date` é a data de **início** da jornada. Se `end_time <= start_time`
+  a jornada termina no dia seguinte (`is_overnight`).
+- O trigger `prepare_schedule_entry` calcula `starts_at`/`ends_at` (`timestamptz`) no fuso de
+  `business_settings` — base para checagens de sobreposição e descanso entre jornadas.
+- Constraint de exclusão (`btree_gist`): **um funcionário não tem dois turnos sobrepostos**, inclusive
+  através da meia-noite. Jornadas fracionadas no mesmo dia são permitidas.
+- `work` exige horários; demais tipos não podem ter horário, intervalo, modelo ou flag especial.
+- Intervalo menor que a duração da jornada; no máximo um lançamento de não-trabalho por dia; trabalho e
+  não-trabalho não coexistem no mesmo dia.
+- A data deve estar dentro do período; períodos arquivados ou removidos não aceitam alterações.
+- Qualquer alteração no rascunho liga `schedule_periods.has_unpublished_changes`.
+- Períodos não se sobrepõem (exclusão por `daterange`).
+
+**Rascunho × publicação** — `schedule_entries` é editado livremente pela gestão e é invisível aos
+funcionários. A publicação (Fase 3: função `SECURITY DEFINER`) copiará o rascunho para
+`published_schedule_entries`, incrementará `published_version` e limpará a flag de pendências, numa
+única transação.
+
+**Cadastros** — nomes únicos (sem diferenciar maiúsculas) entre registros não excluídos; carga semanal
+de 1h a 44h; desligamento exige data; ausências ativas (`pending`/`approved`) não se sobrepõem;
+aprovação/recusa exige `reviewed_at`; fuso horário validado contra `pg_timezone_names`.
+
+**Valores padrão da CLT** em `business_settings`: jornada 8h/dia e 44h/semana, limite diário 10h
+(art. 59), descanso entre jornadas 11h (art. 66), intervalo de 1h acima de 6h (art. 71), período noturno
+22h–5h (art. 73).
+
+## Segurança
+
+### Funções de autorização (`schema private`, não exposto pela API)
+
+| Função                                      | Retorno                                                              |
+| ------------------------------------------- | -------------------------------------------------------------------- |
+| `private.current_app_role()`                | Papel do usuário autenticado se o perfil estiver ativo; senão `null` |
+| `private.is_admin()` / `private.is_staff()` | Admin / admin ou gerente (ativos)                                    |
+| `private.current_employee_id()`             | Funcionário vinculado ao usuário (ativo, não excluído)               |
+
+São `SECURITY DEFINER` com `search_path = ''` (evita recursão de RLS e sequestro de `search_path`) e
+usadas nas políticas como `(select private.fn())` para serem avaliadas uma vez por consulta.
+
+### Privilégios
+
+`anon` não tem acesso a nenhuma tabela. `authenticated` recebe apenas o necessário: sem `INSERT/DELETE`
+em `profiles` e `business_settings`; somente `SELECT` em `published_schedule_entries` e `audit_logs`;
+em `notifications`, `UPDATE` apenas da coluna `read_at`.
+
+### Políticas RLS (resumo)
+
+| Tabela                                        | Gestão (admin/gerente)          | Funcionário                              |
+| --------------------------------------------- | ------------------------------- | ---------------------------------------- |
+| `profiles`                                    | lê todos; admin altera          | lê/altera o próprio (nome)               |
+| `business_settings`                           | lê; **admin** altera            | lê                                       |
+| `departments`, `positions`, `shift_templates` | CRUD (exclusão física só admin) | lê os ativos                             |
+| `employees`                                   | CRUD (exclusão física só admin) | lê o próprio cadastro                    |
+| `schedule_periods`                            | CRUD (exclusão física só admin) | lê períodos publicados/arquivados        |
+| `schedule_entries`                            | CRUD                            | **sem acesso**                           |
+| `published_schedule_entries`                  | lê                              | lê os próprios                           |
+| `absences`                                    | CRUD (exclusão física só admin) | lê as próprias                           |
+| `notifications`                               | cria                            | lê, marca como lida e exclui as próprias |
+| `audit_logs`                                  | lê                              | sem acesso                               |
+
+Usuário com perfil desativado (`is_active = false`) perde todo acesso além do próprio perfil.
+
+### Proteções adicionais (triggers)
+
+- `handle_new_user`: cria o perfil com papel **sempre** `employee` (ignora metadados enviados pelo cliente).
+- `protect_profile_privileges`: só admin altera `role`, `is_active` e `email`; impede remover o último
+  administrador ativo.
+
+## Auditoria
+
+`private.audit_row_change` grava em `audit_logs` toda inserção, alteração e exclusão em `profiles`,
+`business_settings`, `departments`, `positions`, `employees`, `shift_templates`, `schedule_periods`,
+`schedule_entries` e `absences`, com dados antigos/novos (`jsonb`), lista de campos alterados, autor
+(`auth.uid()`) e origem. Atualizações sem mudança real não são registradas. A tabela não aceita
+escrita nem exclusão pela API.
+
+## Testes
+
+`npm run test:db` cria um cluster PostgreSQL temporário, carrega `tests/database/00_supabase_stub.sql`
+(roles `anon`/`authenticated`/`service_role`, `auth.users`, `auth.uid()` e os privilégios padrão do
+Supabase — **somente para teste**), aplica as migrations e o seed e executa
+`tests/database/10_security_and_integrity.sql`. Qualquer falha encerra com código de erro (usado na CI).
