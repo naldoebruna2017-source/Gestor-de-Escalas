@@ -1,4 +1,5 @@
-import { ChevronsUpDown, LogOut } from 'lucide-react'
+import { ChevronsUpDown, KeyRound, LogOut } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -23,6 +24,7 @@ function initials(name: string): string {
 
 export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const { profile, user, role, signOut } = useAuth()
+  const navigate = useNavigate()
   const name = profile?.full_name || user?.email || 'Usuário'
 
   async function handleSignOut() {
@@ -62,6 +64,11 @@ export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
           <p className="truncate text-sm font-medium">{name}</p>
           <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => navigate('/definir-senha')}>
+          <KeyRound aria-hidden />
+          Alterar senha
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={handleSignOut}>
           <LogOut aria-hidden />

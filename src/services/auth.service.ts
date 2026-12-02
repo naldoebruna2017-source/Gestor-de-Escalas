@@ -47,3 +47,48 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
   if (error) throw error
   return data
 }
+
+/**
+ * Envia o email de redefinição de senha. Por segurança, a resposta é sempre
+ * a mesma, exista ou não uma conta com o email informado.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { error } = await getSupabase().auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/definir-senha`,
+  })
+  if (error && error.code !== 'user_not_found') {
+    throw new Error(translateAuthError(error))
+  }
+}
+
+export type EmailOtpLinkType = 'invite' | 'recovery'
+
+/** Valida o link recebido por email (convite/recuperação) e abre a sessão. */
+export async function verifyEmailLink(tokenHash: string, type: EmailOtpLinkType): Promise<void> {
+  const { error } = await getSupabase().auth.verifyOtp({ token_hash: tokenHash, type })
+  if (error) {
+    throw new Error('Link inválido ou expirado. Solicite um novo ao administrador.')
+  }
+}
+
+/** Define a nova senha do usuário autenticado e encerra a troca obrigatória. */
+export async function updatePassword(userId: string, password: string): Promise<void> {
+  const supabase = getSupabase()
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) {
+    if (error.code === 'same_password') {
+      throw new Error('A nova senha deve ser diferente da atual.')
+    }
+    if (error.code === 'weak_password') {
+      throw new Error(
+        'Senha fraca. Use ao menos 10 caracteres com maiúsculas, minúsculas e números.',
+      )
+    }
+    throw new Error(translateAuthError(error))
+  }
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .update({ must_change_password: false })
+    .eq('id', userId)
+  if (profileError) throw profileError
+}

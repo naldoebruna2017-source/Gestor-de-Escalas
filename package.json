@@ -14,9 +14,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db": "bash scripts/test-db.sh",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run functions:check && npm run build",
     "db:types": "supabase gen types typescript --linked --schema public > src/types/database.types.ts",
-    "db:push": "supabase db push"
+    "db:push": "supabase db push",
+    "functions:check": "deno check --quiet supabase/functions/admin-users/index.ts",
+    "functions:deploy": "supabase functions deploy admin-users"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -48,6 +50,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "deno": "^2.9.6",
     "jsdom": "^31.0.1",
     "oxlint": "^1.94.0",
     "prettier": "^3.10.1",

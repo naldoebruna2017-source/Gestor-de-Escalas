@@ -3,11 +3,12 @@
 PostgreSQL (Supabase). O schema é definido **somente** por migrations em `supabase/migrations`,
 aplicadas em ordem:
 
-| Migration                              | Conteúdo                                                                                                                     |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `20261201120000_foundation.sql`        | Extensão `btree_gist`, schema `private`, enums, funções utilitárias, `profiles`, funções de autorização, `business_settings` |
-| `20261201120100_core_tables.sql`       | Demais tabelas, índices, constraints, triggers de validação, `updated_at` e auditoria                                        |
-| `20261201120200_security_policies.sql` | Privilégios (GRANT/REVOKE) e políticas RLS                                                                                   |
+| Migration                               | Conteúdo                                                                                                                     |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `20261201120000_foundation.sql`         | Extensão `btree_gist`, schema `private`, enums, funções utilitárias, `profiles`, funções de autorização, `business_settings` |
+| `20261201120100_core_tables.sql`        | Demais tabelas, índices, constraints, triggers de validação, `updated_at` e auditoria                                        |
+| `20261201120200_security_policies.sql`  | Privilégios (GRANT/REVOKE) e políticas RLS                                                                                   |
+| `20261202120000_registry_integrity.sql` | Troca obrigatória de senha (`profiles.must_change_password`) e integridade entre funcionários, setores e cargos              |
 
 Nunca edite uma migration já aplicada em produção: crie uma nova.
 
@@ -120,8 +121,35 @@ Usuário com perfil desativado (`is_active = false`) perde todo acesso além do 
 ### Proteções adicionais (triggers)
 
 - `handle_new_user`: cria o perfil com papel **sempre** `employee` (ignora metadados enviados pelo cliente).
-- `protect_profile_privileges`: só admin altera `role`, `is_active` e `email`; impede remover o último
-  administrador ativo.
+- `protect_profile_privileges`: só admin altera `role`, `is_active` e `email` e **liga**
+  `must_change_password` (o próprio usuário só pode desligá-la, após definir a senha); impede remover o
+  último administrador ativo.
+- `validate_employee_assignment`: funcionário só recebe setor/cargo **ativos**, e o cargo precisa
+  pertencer ao setor do funcionário (cargos sem setor valem para qualquer setor).
+- `validate_department_reference`: cargos e turnos não podem usar setor arquivado.
+- `prevent_archiving_in_use`: setor com funcionários, cargos ou turnos ativos — ou cargo com
+  funcionários ativos — não pode ser arquivado (a mensagem informa quantos registros impedem).
+- `validate_position_department_change`: mudar o setor de um cargo exige que seus funcionários estejam
+  nesse setor.
+
+### Operações administrativas fora do banco
+
+Criar contas, enviar convites e definir senhas exigem a API administrativa do Supabase Auth. Elas ficam
+na Edge Function `admin-users` (`supabase/functions/admin-users`), que:
+
+1. valida o JWT do chamador no Auth;
+2. confirma **no banco**, a cada chamada, que ele é administrador ativo;
+3. valida a entrada (email, papel, política de senha, funcionário existente e sem login);
+4. cria/convida o usuário, aplica papel e vínculo — e **desfaz a conta** se alguma etapa falhar;
+5. nunca devolve detalhes internos de erro ao cliente.
+
+A `service_role` existe apenas no ambiente da função; o frontend nunca a recebe.
+
+### Atualizações bloqueadas pela RLS
+
+Um `UPDATE` filtrado pela RLS não gera erro no PostgreSQL — apenas afeta zero linhas. Todos os
+serviços do frontend pedem as linhas alteradas (`.select('id')`) e falham explicitamente quando nada
+foi alterado (`ensureAffected`), para nunca exibir um falso "salvo".
 
 ## Auditoria
 
@@ -135,5 +163,6 @@ escrita nem exclusão pela API.
 
 `npm run test:db` cria um cluster PostgreSQL temporário, carrega `tests/database/00_supabase_stub.sql`
 (roles `anon`/`authenticated`/`service_role`, `auth.users`, `auth.uid()` e os privilégios padrão do
-Supabase — **somente para teste**), aplica as migrations e o seed e executa
-`tests/database/10_security_and_integrity.sql`. Qualquer falha encerra com código de erro (usado na CI).
+Supabase — **somente para teste**), aplica as migrations e o seed e executa, em ordem, os arquivos `tests/database/[1-9]*.sql`
+(segurança/integridade da Fase 1 e cadastros da Fase 2 — 74 verificações). Qualquer falha encerra com
+código de erro (usado na CI).

@@ -4,12 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { getSupabase } from '@/lib/supabase'
 import * as authService from '@/services/auth.service'
-import {
-  AuthContext,
-  profileQueryKey,
-  type AuthContextValue,
-  type AuthStatus,
-} from '@/features/auth/auth-context'
+import { AuthContext, type AuthContextValue, type AuthStatus } from '@/features/auth/auth-context'
+import { queryKeys } from '@/lib/query-keys'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -44,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id
 
   const profileQuery = useQuery({
-    queryKey: profileQueryKey(userId),
+    queryKey: queryKeys.profile(userId),
     queryFn: () => authService.fetchProfile(userId as string),
     enabled: Boolean(userId),
     staleTime: 5 * 60_000,

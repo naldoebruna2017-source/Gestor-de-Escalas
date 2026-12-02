@@ -1,0 +1,21 @@
+<!-- Template "Reset password" — Supabase Auth -->
+<h2>Redefinição de senha</h2>
+<p>Recebemos um pedido para redefinir a senha da sua conta no Gestor de Escalas.</p>
+<p>
+  <a
+    href="{{ .SiteURL }}/definir-senha?token_hash={{ .TokenHash }}&type=recovery"
+    style="
+      display: inline-block;
+      padding: 10px 18px;
+      background: #4a9be8;
+      color: #ffffff;
+      border-radius: 6px;
+      text-decoration: none;
+    "
+    >Definir nova senha</a
+  >
+</p>
+<p>
+  O link é de uso único e expira em 1 hora. Se não foi você, ignore este email — sua senha continua
+  a mesma.
+</p>

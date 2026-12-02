@@ -24,6 +24,10 @@ export const router = createBrowserRouter([
     children: [
       { path: '/login', element: page(() => import('@/features/auth/LoginPage'), true) },
       {
+        path: '/definir-senha',
+        element: page(() => import('@/features/auth/SetPasswordPage'), true),
+      },
+      {
         element: <RequireAuth />,
         children: [
           {

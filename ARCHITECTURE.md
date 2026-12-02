@@ -31,9 +31,14 @@ src/
     common/       Componentes compartilhados do app (PageHeader, avisos, loaders)
   layouts/        AppLayout, sidebar, menu do usuário, definição da navegação
   features/       Uma pasta por domínio; cada uma contém páginas, componentes e hooks próprios
-    auth/         Contexto de sessão, login, guards (RequireAuth / RequireRole)
+    auth/         Sessão, login, definição/recuperação de senha, guards (RequireAuth / RequireRole)
     dashboard/    Dashboard (dados de demonstração na Fase 1 — demo-data.ts)
-    schedules/ employees/ shifts/ absences/ reports/ settings/ my-schedule/
+    employees/    Cadastro de funcionários (página, formulário, queries)
+    shifts/       Modelos de turno (página, formulário, métricas)
+    organization/ Setores e cargos (usados por funcionários e turnos)
+    users/        Gestão de acessos (admin) via Edge Function
+    settings/     Configurações em abas (estabelecimento, organização, usuários)
+    schedules/ absences/ reports/ my-schedule/   Módulos das próximas fases
   hooks/          Hooks genéricos (media query, estado persistido de UI)
   lib/            Infra: validação de env, cliente Supabase, QueryClient, cn()
   services/       Acesso a dados (única camada que chama o Supabase)
@@ -42,6 +47,8 @@ src/
   utils/          Funções puras: datas/horários (fuso, jornadas noturnas), metadados da escala
 supabase/
   config.jsonc    Configuração do Supabase CLI (ambiente local)
+  functions/      Edge Functions (Deno): admin-users — handler.ts (lógica testável) + index.ts (runtime)
+  templates/      Templates de email do Auth (convite e recuperação)
   migrations/     Migrations SQL versionadas (fonte da verdade do schema)
   seed.sql        Seed local — sem dados fictícios
 tests/
@@ -49,6 +56,24 @@ tests/
   database/           Stub mínimo do Supabase + suíte SQL de segurança/integridade
 scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda tests/database
 ```
+
+### Padrões de implementação
+
+- **Consultas:** cada feature expõe hooks em `queries.ts` (`useQuery`/`useAppMutation`), com chaves
+  centralizadas em `lib/query-keys.ts` e invalidação das chaves dependentes (ex.: renomear um setor
+  invalida funcionários e turnos, que exibem o nome embutido).
+- **Mutações:** `useAppMutation` padroniza toast de sucesso, invalidação e toast de erro. Formulários
+  desligam o toast de erro e mostram a mensagem dentro do diálogo, que permanece aberto.
+- **Erros:** `lib/errors.ts` traduz SQLSTATE e nomes de constraints para português; mensagens dos
+  triggers (já em português) são repassadas; mensagens internas desconhecidas nunca são exibidas.
+- **Formulários:** React Hook Form + Zod com tipos de entrada/saída distintos (`z.input`/`z.output`): o
+  formulário trabalha com texto (`DD/MM/AAAA`, `HH:MM`) e o schema entrega o formato do banco.
+- **Datas e horas digitadas** usam máscaras próprias (`DateInput`, `TimeInput`, `DurationInput`) em vez
+  de `<input type="date|time">`, cujo formato varia com o idioma do dispositivo (ex.: AM/PM).
+- **Listas:** `DataTable` (ordenação com `Intl.Collator` pt-BR, vazios ao final, `aria-sort`, versão em
+  cartões no celular) + `SearchInput` com busca sem acentos; arquivamento sempre com `ConfirmDialog`.
+- **Estado de diálogos:** conteúdo com estado próprio é montado a cada abertura (sem `setState` em
+  efeitos), garantindo formulários limpos.
 
 ### Regras de dependência
 
@@ -71,6 +96,9 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 | Tema                  | Somente escuro; tokens CSS em `src/index.css` (`--success`, `--day-off`, `--special`…) | Identidade visual pedida; cores de domínio centralizadas                                                                |
 | shadcn/ui             | Componentes versionados no repositório (`components.json` configurado)                 | O registro `ui.shadcn.com` estava inacessível no ambiente de criação; o CLI funciona normalmente para novos componentes |
 | Lint/format           | oxlint + Prettier (com ordenação de classes Tailwind)                                  | Padrão do template Vite atual; rápido                                                                                   |
+| Gestão de contas      | Edge Function `admin-users` com lógica injetável e testada                             | `service_role` só no servidor; autorização revalidada no banco a cada chamada                                           |
+| Senha sem SMTP        | Criação com senha temporária + `must_change_password`                                  | O SMTP padrão do Supabase só envia para a equipe do projeto                                                             |
+| Links de email        | `token_hash` + `verifyOtp` em `/definir-senha`                                         | Compatível com PKCE; o token é removido da URL após o uso                                                               |
 | Rascunho × publicação | Tabelas separadas (`schedule_entries` × `published_schedule_entries`)                  | Funcionários nunca veem rascunhos; editar não altera o que já foi publicado                                             |
 
 ## Papéis
@@ -91,8 +119,10 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 
 ## Testes
 
-- **Unitários/componentes** (`npm test`): utilitários de data/jornada, validação de env, schemas,
-  tradução de erros, navegação por papel, guards e fluxo de login.
-- **Banco** (`npm run test:db`): aplica as migrations em PostgreSQL real e verifica ~57 cenários de
-  segurança e integridade (RLS por papel, escalonamento de privilégio, sobreposição de turnos,
-  jornadas noturnas, auditoria etc.). Roda na CI.
+- **Unitários/componentes** (`npm test`, 102 testes): datas/jornadas, máscaras, busca, gerador de
+  senha, schemas, tradução de erros, serviços, Edge Function (autenticação, autorização, validação,
+  rollback), tabela, confirmação, formulários de funcionário e turno, fluxos de senha, guards e tela
+  de usuários.
+- **Edge Function** (`npm run functions:check`): `deno check` contra o SDK real.
+- **Banco** (`npm run test:db`, 74 verificações): RLS por papel, escalonamento de privilégio,
+  sobreposição de turnos, jornadas noturnas, auditoria e integridade dos cadastros. Roda na CI.

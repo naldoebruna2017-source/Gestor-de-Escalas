@@ -4,7 +4,7 @@ Sistema web para gerenciar as escalas de trabalho de um bar: funcionários, turn
 com rascunho e publicação independentes e histórico completo de alterações. Substitui a planilha
 Google Sheets usada hoje.
 
-> **Status:** Fase 1 (fundação) concluída. Veja [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md).
+> **Status:** Fase 2 (cadastros) concluída. Veja [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md).
 
 ## Stack
 
@@ -65,7 +65,21 @@ recusa chaves secretas na inicialização.
    update public.profiles set role = 'admin' where email = '<email-do-administrador>';
    ```
    Todo usuário novo nasce como `employee`; papéis só podem ser alterados por um administrador.
-5. **Regenerar os tipos** após qualquer migration: `npm run db:types` (requer `supabase link`).
+5. **Publicar a Edge Function de usuários** (convites e senhas temporárias — usa a `service_role`
+   apenas no servidor; as variáveis `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` são injetadas pelo
+   próprio Supabase):
+   ```bash
+   npm run functions:deploy
+   # opcional: restringir CORS ao domínio do app
+   npx supabase secrets set ALLOWED_ORIGINS=https://<seu-app>.vercel.app
+   ```
+6. **Templates de email** (Authentication → Emails): substitua o corpo de _Invite user_ e
+   _Reset password_ pelo conteúdo de `supabase/templates/invite.html` e `recovery.html`. Eles levam a
+   `/definir-senha?token_hash=…`, fluxo compatível com o login PKCE do app.
+7. **SMTP próprio** (Authentication → Emails → SMTP Settings): o serviço de email padrão do Supabase só
+   entrega para membros da equipe do projeto e tem limite baixo. Sem SMTP configurado, crie os acessos
+   com **senha temporária** (o usuário é obrigado a trocá-la no primeiro login).
+8. **Regenerar os tipos** após qualquer migration: `npm run db:types` (requer `supabase link`).
 
 ## Deploy na Vercel
 
@@ -77,20 +91,33 @@ recusa chaves secretas na inicialização.
 
 ## Scripts
 
-| Comando            | Descrição                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------ |
-| `npm run dev`      | Servidor de desenvolvimento                                                          |
-| `npm run build`    | Typecheck + build de produção (`dist/`)                                              |
-| `npm run check`    | Typecheck, lint, testes e build (o mesmo que a CI)                                   |
-| `npm test`         | Testes unitários e de componentes (Vitest)                                           |
-| `npm run test:db`  | Aplica as migrations em um PostgreSQL temporário e roda os testes de RLS/integridade |
-| `npm run lint`     | oxlint                                                                               |
-| `npm run format`   | Prettier                                                                             |
-| `npm run db:types` | Regenera `src/types/database.types.ts` a partir do projeto vinculado                 |
-| `npm run db:push`  | Aplica migrations pendentes no projeto vinculado                                     |
+| Comando                    | Descrição                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| `npm run dev`              | Servidor de desenvolvimento                                                          |
+| `npm run build`            | Typecheck + build de produção (`dist/`)                                              |
+| `npm run check`            | Typecheck, lint, testes, checagem da Edge Function e build (o mesmo que a CI)        |
+| `npm test`                 | Testes unitários e de componentes (Vitest)                                           |
+| `npm run test:db`          | Aplica as migrations em um PostgreSQL temporário e roda os testes de RLS/integridade |
+| `npm run lint`             | oxlint                                                                               |
+| `npm run format`           | Prettier                                                                             |
+| `npm run db:types`         | Regenera `src/types/database.types.ts` a partir do projeto vinculado                 |
+| `npm run db:push`          | Aplica migrations pendentes no projeto vinculado                                     |
+| `npm run functions:check`  | Verifica os tipos da Edge Function com Deno                                          |
+| `npm run functions:deploy` | Publica a Edge Function `admin-users` no projeto vinculado                           |
 
 ## Documentação
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — organização do código, decisões e fluxo de dados
 - [DATABASE.md](./DATABASE.md) — modelo de dados, regras de integridade, RLS e auditoria
 - [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md) — fases, entregas e pendências
+
+## Funcionalidades disponíveis
+
+| Módulo                         | Situação                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Autenticação                   | Login, "Esqueci minha senha", convite por email, senha temporária com troca obrigatória, alterar senha |
+| Funcionários                   | Cadastro completo, busca sem acentos, filtros, arquivar/restaurar, vínculo com login                   |
+| Turnos                         | Modelos com duração bruta/líquida, horas noturnas, virada da meia-noite, horário especial              |
+| Configurações                  | Estabelecimento e limites da CLT (admin), setores e cargos, usuários e papéis (admin)                  |
+| Dashboard                      | Layout com **dados de demonstração** identificados (dados reais na Fase 4)                             |
+| Escalas, Ausências, Relatórios | Planejados (Fases 3 a 5)                                                                               |

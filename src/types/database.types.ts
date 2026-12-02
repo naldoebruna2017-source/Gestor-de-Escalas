@@ -23,6 +23,7 @@ export type Database = {
           full_name: string
           role: Database['public']['Enums']['app_role']
           is_active: boolean
+          must_change_password: boolean
         }
         Insert: Partial<Timestamps> & {
           id: string
@@ -30,6 +31,7 @@ export type Database = {
           full_name?: string
           role?: Database['public']['Enums']['app_role']
           is_active?: boolean
+          must_change_password?: boolean
         }
         Update: Partial<Timestamps> & {
           id?: string
@@ -37,6 +39,7 @@ export type Database = {
           full_name?: string
           role?: Database['public']['Enums']['app_role']
           is_active?: boolean
+          must_change_password?: boolean
         }
         Relationships: []
       }

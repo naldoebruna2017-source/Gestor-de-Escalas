@@ -12,6 +12,9 @@ function Toaster(props: ToasterProps) {
           '--normal-border': 'var(--border)',
         } as React.CSSProperties
       }
+      // Diálogos modais (Radix) desativam pointer-events no body; os toasts
+      // precisam continuar clicáveis (fechar) mesmo com um diálogo aberto.
+      toastOptions={{ className: 'pointer-events-auto', ...props.toastOptions }}
       {...props}
     />
   )

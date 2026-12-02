@@ -18,6 +18,4 @@ export type AuthContextValue = {
   signOut: () => Promise<void>
 }
 
-export const profileQueryKey = (userId: string | undefined) => ['profile', userId] as const
-
 export const AuthContext = createContext<AuthContextValue | null>(null)

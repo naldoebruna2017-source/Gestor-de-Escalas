@@ -4,11 +4,9 @@ import { AlertCircle, Loader2, LogIn } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 
-import { BrandMark } from '@/components/common/BrandMark'
 import { FullScreenLoader } from '@/components/common/FullScreenLoader'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Form,
   FormControl,
@@ -18,6 +16,8 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { AuthCardLayout } from '@/features/auth/AuthCardLayout'
+import { ForgotPasswordDialog } from '@/features/auth/ForgotPasswordDialog'
 import { useAuth } from '@/features/auth/use-auth'
 import { loginSchema, type LoginFormValues } from '@/schemas/auth.schema'
 
@@ -34,6 +34,7 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [forgotOpen, setForgotOpen] = useState(false)
   const redirectTo = safeRedirect((location.state as { from?: unknown } | null)?.from)
 
   const form = useForm<LoginFormValues>({
@@ -57,79 +58,77 @@ export default function LoginPage() {
   const submitting = form.formState.isSubmitting
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden p-4">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,oklch(0.68_0.15_250/0.12),transparent_60%)]"
-      />
-      <div className="relative w-full max-w-sm space-y-6">
-        <BrandMark className="justify-center" />
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Entrar</CardTitle>
-            <CardDescription>
-              Acesse com o email e a senha cadastrados pelo administrador.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="email"
-                          autoComplete="email"
-                          inputMode="email"
-                          placeholder="nome@exemplo.com"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Senha</FormLabel>
-                      <FormControl>
-                        <Input type="password" autoComplete="current-password" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {submitError && (
-                  <Alert variant="destructive">
-                    <AlertCircle aria-hidden />
-                    <AlertDescription>{submitError}</AlertDescription>
-                  </Alert>
-                )}
-
-                <Button type="submit" className="w-full" disabled={submitting}>
-                  {submitting ? (
-                    <Loader2 className="animate-spin" aria-hidden />
-                  ) : (
-                    <LogIn aria-hidden />
-                  )}
-                  {submitting ? 'Entrando…' : 'Entrar'}
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+    <AuthCardLayout
+      title="Entrar"
+      description="Acesse com o email e a senha cadastrados pelo administrador."
+      footer={
         <p className="text-center text-xs text-muted-foreground">
           Não possui acesso? Solicite ao gerente responsável.
         </p>
-      </div>
-    </main>
+      }
+    >
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    autoComplete="email"
+                    inputMode="email"
+                    placeholder="nome@exemplo.com"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center justify-between">
+                  <FormLabel>Senha</FormLabel>
+                  <button
+                    type="button"
+                    onClick={() => setForgotOpen(true)}
+                    className="cursor-pointer text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    Esqueci minha senha
+                  </button>
+                </div>
+                <FormControl>
+                  <Input type="password" autoComplete="current-password" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {submitError && (
+            <Alert variant="destructive">
+              <AlertCircle aria-hidden />
+              <AlertDescription>{submitError}</AlertDescription>
+            </Alert>
+          )}
+
+          <Button type="submit" className="w-full" disabled={submitting}>
+            {submitting ? <Loader2 className="animate-spin" aria-hidden /> : <LogIn aria-hidden />}
+            {submitting ? 'Entrando…' : 'Entrar'}
+          </Button>
+        </form>
+      </Form>
+      <ForgotPasswordDialog
+        open={forgotOpen}
+        onOpenChange={setForgotOpen}
+        initialEmail={form.getValues('email')}
+      />
+    </AuthCardLayout>
   )
 }

@@ -17,14 +17,20 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 - [x] Suíte de testes do banco em PostgreSQL real (57 verificações) + 36 testes Vitest
 - [x] CI GitHub Actions, `vercel.json`, `.env.example`, documentação
 
-## Fase 2 — Cadastros
+## Fase 2 — Cadastros ✅ concluída
 
-- CRUD de funcionários (com exclusão lógica, setor, cargo, carga semanal, vínculo de login)
-- CRUD de setores, cargos e modelos de turno (noturno, especial, intervalo)
-- Gestão de usuários pelo admin: convite via Edge Function (usa `service_role` somente no servidor),
-  alteração de papel, desativação
-- Edição das configurações do negócio (admin)
-- Padrões compartilhados: tabelas com busca/ordenação, formulários RHF + Zod, toasts, confirmações
+- [x] Migration 004: troca obrigatória de senha e integridade funcionário/setor/cargo (+17 testes SQL)
+- [x] Funcionários: cadastro completo, filtros, busca sem acentos, arquivar/restaurar, vínculo de login
+- [x] Setores e cargos (cargo filtrado pelo setor; arquivamento bloqueado quando em uso)
+- [x] Modelos de turno com prévia de duração bruta/líquida, horas noturnas e virada da meia-noite
+- [x] Edge Function `admin-users`: convite por email, senha temporária, redefinição (admin)
+- [x] Gestão de usuários: papéis, ativar/desativar, sem ações sobre a própria conta
+- [x] Fluxos de senha: `/definir-senha` (convite/recuperação), "Esqueci minha senha", troca
+      obrigatória, "Alterar senha" no menu; templates de email em português
+- [x] Edição das configurações do estabelecimento (admin) e visualização para gerentes
+- [x] Padrões: `DataTable`, `ConfirmDialog`, máscaras de data/hora, tradução de erros,
+      `useAppMutation`, verificação de UPDATE bloqueado pela RLS
+- [x] 102 testes Vitest, 74 verificações de banco, `deno check` na CI
 
 ## Fase 3 — Escalas
 
@@ -53,7 +59,14 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 
 - **Tipos do banco escritos à mão** espelhando as migrations (não havia Docker/projeto para gerar).
   Após `supabase link`, rodar `npm run db:types` e revisar o diff.
-- **Migrations ainda não aplicadas** em nenhum projeto Supabase — aguardando autorização/credenciais.
+- **Migrations e Edge Function ainda não aplicadas** em nenhum projeto Supabase — aguardando a
+  indicação do projeto de destino.
+- **Edge Function testada por unidade e `deno check`**, mas ainda não executada no runtime real do
+  Supabase (requer o projeto). Validar convite e senha temporária após o deploy.
+- **Templates de email e SMTP** precisam ser configurados no painel (ver README).
+- **Desativar um usuário** bloqueia todo acesso a dados (RLS), mas a sessão de Auth existente continua
+  válida até expirar; a tela mostra "Conta indisponível". Banir no Auth pode ser adicionado à Edge
+  Function se for necessário encerrar sessões imediatamente.
 - **Configurações do Auth no painel** (cadastro público desativado, política de senha, URLs) precisam ser
   feitas manualmente em produção; `supabase/config.jsonc` cobre apenas o ambiente local.
 - **Componentes shadcn/ui** foram escritos a partir do código oficial porque o registro estava bloqueado
