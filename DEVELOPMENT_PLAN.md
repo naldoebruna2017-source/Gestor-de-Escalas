@@ -32,15 +32,20 @@ atualização da documentação e relatório. A fase seguinte só começa com au
       `useAppMutation`, verificação de UPDATE bloqueado pela RLS
 - [x] 102 testes Vitest, 74 verificações de banco, `deno check` na CI
 
-## Fase 3 — Escalas
+## Fase 3 — Escalas ✅ concluída
 
-- Grade semanal funcionário × dia (desktop) e visão por dia (celular)
-- Lançamentos de trabalho/folga/férias/atestado/falta/banco de horas, com modelos de turno
-- Jornadas noturnas, intervalos e horários especiais
-- **Copiar semana anterior** (RPC transacional) e edição só das diferenças
-- **Publicação** independente do rascunho (RPC `SECURITY DEFINER`: snapshot + versão + notificações)
-- Alertas de CLT: descanso de 11h, limite diário, carga semanal, intervalo
-- Histórico de alterações por lançamento (leitura de `audit_logs`)
+- [x] Migration 005: `copy_schedule_period`, `publish_schedule_period`, `get_schedule_period_history`
+      (+29 verificações SQL)
+- [x] Navegação por semana alinhada ao início configurado; criação da escala (em branco ou copiando)
+- [x] Grade funcionário × dia agrupada por setor (desktop) e visão por dia (smartphone)
+- [x] Editor de lançamento: 6 tipos, modelos de turno, horário livre, jornada noturna, horário
+      especial, observações e "aplicar também em" outros dias (gravação atômica)
+- [x] Copiar semana anterior com substituição confirmada e relatório do que não foi copiado
+- [x] Publicação versionada independente do rascunho, com notificação aos funcionários
+- [x] Alertas da CLT na grade, no painel e no diálogo de publicação; totais semanais (horas
+      líquidas/contrato e horas noturnas)
+- [x] Histórico legível das alterações (quem, quando, antes → depois)
+- [x] 142 testes Vitest, 103 verificações de banco
 
 ## Fase 4 — Ausências, "Minha escala" e dashboard real
 
@@ -64,6 +69,10 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 - **Edge Function testada por unidade e `deno check`**, mas ainda não executada no runtime real do
   Supabase (requer o projeto). Validar convite e senha temporária após o deploy.
 - **Templates de email e SMTP** precisam ser configurados no painel (ver README).
+- **Alertas da CLT** cobrem as regras mais comuns; feriados, escala 12×36, trabalho aos domingos
+  (revezamento) e regras de convenção coletiva não são avaliados.
+- **Descartar alterações do rascunho** (voltar à versão publicada) ainda não existe; pode ser feito
+  manualmente ou adicionado como RPC.
 - **Desativar um usuário** bloqueia todo acesso a dados (RLS), mas a sessão de Auth existente continua
   válida até expirar; a tela mostra "Conta indisponível". Banir no Auth pode ser adicionado à Edge
   Function se for necessário encerrar sessões imediatamente.

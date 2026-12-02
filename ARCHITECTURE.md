@@ -38,7 +38,8 @@ src/
     organization/ Setores e cargos (usados por funcionários e turnos)
     users/        Gestão de acessos (admin) via Edge Function
     settings/     Configurações em abas (estabelecimento, organização, usuários)
-    schedules/ absences/ reports/ my-schedule/   Módulos das próximas fases
+    schedules/    Escala semanal: grade, editor, copiar, publicar, histórico, alertas
+    absences/ reports/ my-schedule/   Módulos das próximas fases
   hooks/          Hooks genéricos (media query, estado persistido de UI)
   lib/            Infra: validação de env, cliente Supabase, QueryClient, cn()
   services/       Acesso a dados (única camada que chama o Supabase)
@@ -72,6 +73,11 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
   de `<input type="date|time">`, cujo formato varia com o idioma do dispositivo (ex.: AM/PM).
 - **Listas:** `DataTable` (ordenação com `Intl.Collator` pt-BR, vazios ao final, `aria-sort`, versão em
   cartões no celular) + `SearchInput` com busca sem acentos; arquivamento sempre com `ConfirmDialog`.
+- **Regras da CLT** (`utils/schedule-rules.ts`): funções puras que agrupam lançamentos do mesmo dia em
+  jornadas (o tempo entre partes conta como intervalo) e geram avisos — descanso entre jornadas
+  (art. 66, incluindo o dia anterior ao período), limite diário (art. 59), intervalo mínimo (art. 71:
+  15 min acima de 4h e 1h acima de 6h, de trabalho efetivo), intervalo fracionado acima de 2h, carga
+  contratual semanal e descanso semanal (art. 67). São avisos: não bloqueiam a publicação.
 - **Estado de diálogos:** conteúdo com estado próprio é montado a cada abertura (sem `setState` em
   efeitos), garantindo formulários limpos.
 
@@ -99,6 +105,8 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 | Gestão de contas      | Edge Function `admin-users` com lógica injetável e testada                             | `service_role` só no servidor; autorização revalidada no banco a cada chamada                                           |
 | Senha sem SMTP        | Criação com senha temporária + `must_change_password`                                  | O SMTP padrão do Supabase só envia para a equipe do projeto                                                             |
 | Links de email        | `token_hash` + `verifyOtp` em `/definir-senha`                                         | Compatível com PKCE; o token é removido da URL após o uso                                                               |
+| Alertas da CLT        | Calculados no cliente, como avisos                                                     | Resposta imediata na grade; casos excepcionais (acordos) continuam possíveis                                            |
+| Copiar semana         | RPC com inserção linha a linha                                                         | Conflitos pontuais não impedem a cópia do restante e são reportados                                                     |
 | Rascunho × publicação | Tabelas separadas (`schedule_entries` × `published_schedule_entries`)                  | Funcionários nunca veem rascunhos; editar não altera o que já foi publicado                                             |
 
 ## Papéis
@@ -119,10 +127,11 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 
 ## Testes
 
-- **Unitários/componentes** (`npm test`, 102 testes): datas/jornadas, máscaras, busca, gerador de
+- **Unitários/componentes** (`npm test`, 142 testes): datas/jornadas, máscaras, busca, gerador de
   senha, schemas, tradução de erros, serviços, Edge Function (autenticação, autorização, validação,
-  rollback), tabela, confirmação, formulários de funcionário e turno, fluxos de senha, guards e tela
-  de usuários.
+  rollback), regras da CLT, semanas, histórico, tabela, confirmação, formulários, editor de
+  lançamento, página de escalas, fluxos de senha, guards e tela de usuários.
 - **Edge Function** (`npm run functions:check`): `deno check` contra o SDK real.
-- **Banco** (`npm run test:db`, 74 verificações): RLS por papel, escalonamento de privilégio,
-  sobreposição de turnos, jornadas noturnas, auditoria e integridade dos cadastros. Roda na CI.
+- **Banco** (`npm run test:db`, 103 verificações): RLS por papel, escalonamento de privilégio,
+  sobreposição de turnos, jornadas noturnas, auditoria, integridade dos cadastros, cópia, publicação
+  versionada e histórico. Roda na CI.

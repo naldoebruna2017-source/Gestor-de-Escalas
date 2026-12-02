@@ -21,4 +21,10 @@ export const queryKeys = {
   users: {
     all: ['users'] as const,
   },
+  schedules: {
+    all: ['schedules'] as const,
+    periodContaining: (date: string) => ['schedules', 'period', date] as const,
+    entries: (from: string, to: string) => ['schedules', 'entries', from, to] as const,
+    history: (periodId: string) => ['schedules', 'history', periodId] as const,
+  },
 }

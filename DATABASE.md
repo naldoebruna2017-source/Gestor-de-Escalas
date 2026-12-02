@@ -3,12 +3,13 @@
 PostgreSQL (Supabase). O schema é definido **somente** por migrations em `supabase/migrations`,
 aplicadas em ordem:
 
-| Migration                               | Conteúdo                                                                                                                     |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `20261201120000_foundation.sql`         | Extensão `btree_gist`, schema `private`, enums, funções utilitárias, `profiles`, funções de autorização, `business_settings` |
-| `20261201120100_core_tables.sql`        | Demais tabelas, índices, constraints, triggers de validação, `updated_at` e auditoria                                        |
-| `20261201120200_security_policies.sql`  | Privilégios (GRANT/REVOKE) e políticas RLS                                                                                   |
-| `20261202120000_registry_integrity.sql` | Troca obrigatória de senha (`profiles.must_change_password`) e integridade entre funcionários, setores e cargos              |
+| Migration                                | Conteúdo                                                                                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `20261201120000_foundation.sql`          | Extensão `btree_gist`, schema `private`, enums, funções utilitárias, `profiles`, funções de autorização, `business_settings` |
+| `20261201120100_core_tables.sql`         | Demais tabelas, índices, constraints, triggers de validação, `updated_at` e auditoria                                        |
+| `20261201120200_security_policies.sql`   | Privilégios (GRANT/REVOKE) e políticas RLS                                                                                   |
+| `20261202120000_registry_integrity.sql`  | Troca obrigatória de senha (`profiles.must_change_password`) e integridade entre funcionários, setores e cargos              |
+| `20261203120000_schedule_operations.sql` | Funções `copy_schedule_period`, `publish_schedule_period`, `get_schedule_period_history` e índice do histórico               |
 
 Nunca edite uma migration já aplicada em produção: crie uma nova.
 
@@ -70,9 +71,18 @@ business_settings (linha única)      audit_logs (gravado por trigger)
 - Períodos não se sobrepõem (exclusão por `daterange`).
 
 **Rascunho × publicação** — `schedule_entries` é editado livremente pela gestão e é invisível aos
-funcionários. A publicação (Fase 3: função `SECURITY DEFINER`) copiará o rascunho para
-`published_schedule_entries`, incrementará `published_version` e limpará a flag de pendências, numa
-única transação.
+funcionários. A publicação substitui a cópia em `published_schedule_entries`, incrementa
+`published_version` e limpa a flag de pendências, numa única transação.
+
+### Funções da escala (RPC)
+
+| Função                                              | Segurança                                      | Comportamento                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `copy_schedule_period(origem, destino, substituir)` | `SECURITY INVOKER` (RLS e triggers se aplicam) | Copia os lançamentos deslocando as datas. Exige confirmação (`substituir`) se o destino tiver lançamentos. Cada linha é inserida isoladamente: funcionários desligados/arquivados e conflitos (ex.: turno noturno da semana anterior) são **ignorados e listados** com o motivo, sem abortar a cópia. |
+| `publish_schedule_period(periodo)`                  | `SECURITY DEFINER` + checagem `is_staff()`     | Bloqueia o período (`FOR UPDATE`), recusa escala vazia ou sem alterações, grava a nova versão, marca o período como publicado e notifica os funcionários com login ativo — inclusive quem foi **removido** da escala na nova versão (`schedule_published` na v1, `schedule_changed` nas seguintes).   |
+| `get_schedule_period_history(periodo, limite)`      | `SECURITY INVOKER` (RLS de `audit_logs`)       | Eventos de lançamentos e do período, com nome do autor e do funcionário. Funcionários recebem lista vazia.                                                                                                                                                                                            |
+
+Todas têm `EXECUTE` revogado de `anon`/`public` e concedido apenas a `authenticated`.
 
 **Cadastros** — nomes únicos (sem diferenciar maiúsculas) entre registros não excluídos; carga semanal
 de 1h a 44h; desligamento exige data; ausências ativas (`pending`/`approved`) não se sobrepõem;
@@ -164,5 +174,5 @@ escrita nem exclusão pela API.
 `npm run test:db` cria um cluster PostgreSQL temporário, carrega `tests/database/00_supabase_stub.sql`
 (roles `anon`/`authenticated`/`service_role`, `auth.users`, `auth.uid()` e os privilégios padrão do
 Supabase — **somente para teste**), aplica as migrations e o seed e executa, em ordem, os arquivos `tests/database/[1-9]*.sql`
-(segurança/integridade da Fase 1 e cadastros da Fase 2 — 74 verificações). Qualquer falha encerra com
+(segurança/integridade, cadastros e operações da escala — 103 verificações). Qualquer falha encerra com
 código de erro (usado na CI).

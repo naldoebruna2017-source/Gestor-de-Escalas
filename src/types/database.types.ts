@@ -463,7 +463,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      copy_schedule_period: {
+        Args: { p_source_period_id: string; p_target_period_id: string; p_replace?: boolean }
+        Returns: Json
+      }
+      publish_schedule_period: {
+        Args: { p_period_id: string }
+        Returns: Json
+      }
+      get_schedule_period_history: {
+        Args: { p_period_id: string; p_limit?: number }
+        Returns: {
+          id: number
+          table_name: string
+          action: Database['public']['Enums']['audit_action']
+          changed_fields: string[] | null
+          old_data: Json | null
+          new_data: Json | null
+          actor_id: string | null
+          actor_name: string
+          employee_name: string | null
+          created_at: string
+        }[]
+      }
     }
     Enums: {
       app_role: 'admin' | 'manager' | 'employee'
