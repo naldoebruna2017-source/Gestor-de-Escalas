@@ -95,6 +95,9 @@ recusa chaves secretas na inicialização.
    para _Production_ e _Preview_.
 3. Atualize a `Site URL` do Supabase Auth com o domínio da Vercel.
 
+**Produção atual:** <https://gestor-de-escalas-five.vercel.app> — projeto `gestor-de-escalas` na Vercel,
+ligado à branch `main` (cada push na `main` publica em produção; outras branches geram _previews_).
+
 ## Scripts
 
 | Comando                    | Descrição                                                                            |
