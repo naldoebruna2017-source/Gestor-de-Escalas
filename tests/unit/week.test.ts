@@ -6,6 +6,7 @@ import {
   diffDaysIso,
   formatDayMonth,
   formatWeekRange,
+  monthBounds,
   weekDates,
   weekStartFor,
 } from '@/utils/week'
@@ -46,5 +47,13 @@ describe('utilitários de semana', () => {
   it('formata intervalos e cabeçalhos', () => {
     expect(formatWeekRange('2026-12-07', '2026-12-13')).toBe('07/12/2026 – 13/12/2026')
     expect(formatDayMonth('2026-12-07')).toBe('07/12')
+  })
+})
+
+describe('monthBounds', () => {
+  it('calcula o mês atual e o anterior, inclusive fevereiro bissexto e virada de ano', () => {
+    expect(monthBounds('2026-12-15')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+    expect(monthBounds('2026-01-31', -1)).toEqual({ from: '2025-12-01', to: '2025-12-31' })
+    expect(monthBounds('2028-03-10', -1)).toEqual({ from: '2028-02-01', to: '2028-02-29' })
   })
 })

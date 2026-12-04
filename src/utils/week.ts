@@ -1,4 +1,11 @@
-import { addDays, differenceInCalendarDays, format } from 'date-fns'
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarDays,
+  endOfMonth,
+  format,
+  startOfMonth,
+} from 'date-fns'
 
 import { formatDate, parseIsoDate } from '@/utils/datetime'
 
@@ -46,4 +53,13 @@ export function formatWeekRange(startIso: string, endIso: string): string {
 /** "DD/MM" curto, para cabeçalhos de grade. */
 export function formatDayMonth(iso: string): string {
   return format(toDate(iso), 'dd/MM')
+}
+
+/** Primeiro e último dia do mês da data, deslocado em `offset` meses. */
+export function monthBounds(iso: string, offset = 0): { from: string; to: string } {
+  const base = addMonths(toDate(iso), offset)
+  return {
+    from: format(startOfMonth(base), 'yyyy-MM-dd'),
+    to: format(endOfMonth(base), 'yyyy-MM-dd'),
+  }
 }

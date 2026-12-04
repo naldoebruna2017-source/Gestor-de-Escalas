@@ -36,6 +36,7 @@ export function WarningsPanel({
         <Button
           variant="ghost"
           size="sm"
+          className="print:hidden"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
         >
@@ -46,29 +47,28 @@ export function WarningsPanel({
           />
         </Button>
       </div>
-      {expanded && (
-        <ul className="mt-2 space-y-1.5 text-sm">
-          {warnings.map((warning) => (
-            <li
-              key={`${warning.employeeId}-${warning.code}-${warning.date ?? ''}`}
-              className="flex items-start gap-2"
-            >
-              {warning.severity === 'warning' ? (
-                <AlertTriangle
-                  className="mt-0.5 size-3.5 shrink-0 text-warning"
-                  aria-label="Alerta"
-                />
-              ) : (
-                <Info className="mt-0.5 size-3.5 shrink-0 text-special" aria-label="Observação" />
-              )}
-              <span>
-                <strong>{employeeNames.get(warning.employeeId) ?? 'Funcionário'}:</strong>{' '}
-                {warning.message}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Recolhida na tela; sempre visível na impressão. */}
+      <ul className={cn('mt-2 space-y-1.5 text-sm', !expanded && 'hidden print:block')}>
+        {warnings.map((warning) => (
+          <li
+            key={`${warning.employeeId}-${warning.code}-${warning.date ?? ''}`}
+            className="flex items-start gap-2"
+          >
+            {warning.severity === 'warning' ? (
+              <AlertTriangle
+                className="mt-0.5 size-3.5 shrink-0 text-warning"
+                aria-label="Alerta"
+              />
+            ) : (
+              <Info className="mt-0.5 size-3.5 shrink-0 text-special" aria-label="Observação" />
+            )}
+            <span>
+              <strong>{employeeNames.get(warning.employeeId) ?? 'Funcionário'}:</strong>{' '}
+              {warning.message}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }

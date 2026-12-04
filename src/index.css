@@ -149,3 +149,44 @@
     background-color: oklch(0.68 0.15 250 / 0.35);
   }
 }
+
+/* Impressão (relatórios): fundo branco, texto escuro e sem sombras. */
+@media print {
+  :root {
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #111318;
+    --card: #ffffff;
+    --card-foreground: #111318;
+    --popover: #ffffff;
+    --popover-foreground: #111318;
+    --muted: #f1f2f4;
+    --muted-foreground: #4b5262;
+    --accent: #f1f2f4;
+    --border: #d4d7de;
+    --warning: #9a6200;
+    --success: #1d7a43;
+    --special: #1f63b8;
+    --day-off: #b3261e;
+  }
+
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  [data-slot='card'] {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}

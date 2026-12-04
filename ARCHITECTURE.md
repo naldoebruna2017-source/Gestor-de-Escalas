@@ -42,7 +42,7 @@ src/
     absences/     Folgas e ausências: lista, formulário com comprovante, aprovação
     my-schedule/  Escala publicada do funcionário
     notifications/ Sino de notificações (cabeçalho)
-    reports/      Módulo da próxima fase
+    reports/      Relatórios por período (tabela, gráfico, CSV, impressão)
   hooks/          Hooks genéricos (media query, estado persistido de UI)
   lib/            Infra: validação de env, cliente Supabase, QueryClient, cn()
   services/       Acesso a dados (única camada que chama o Supabase)
@@ -85,6 +85,15 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
   partir das consultas já existentes (funcionários, período e lançamentos da semana, ausências).
 - **Ausência × escala:** ausências aprovadas aparecem na grade como marcador somente leitura e geram o
   aviso `absence_conflict` quando há trabalho lançado no mesmo dia.
+- **Leitura paginada** (`lib/pagination.ts`): a API do Supabase devolve no máximo 1000 linhas por
+  requisição. Consultas que podem passar disso (relatórios) leem todas as páginas com ordenação
+  determinística (`order(work_date, id)` + `offset/limit`); sem isso o resultado seria truncado em
+  silêncio.
+- **Relatórios** (`utils/report.ts`): função pura. Regras diárias e de descanso são avaliadas no
+  período inteiro; regras semanais (contrato, descanso semanal) apenas em semanas completas. O
+  contrato é proporcional aos dias do período em que o funcionário estava contratado.
+- **CSV** (`utils/csv.ts`): `;`, vírgula decimal e BOM UTF-8 (Excel pt-BR); textos iniciados por
+  `= + - @` são neutralizados (proteção contra CSV injection).
 - **Estado de diálogos:** conteúdo com estado próprio é montado a cada abertura (sem `setState` em
   efeitos), garantindo formulários limpos.
 
@@ -134,7 +143,7 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 
 ## Testes
 
-- **Unitários/componentes** (`npm test`, 163 testes): datas/jornadas, máscaras, busca, gerador de
+- **Unitários/componentes** (`npm test`, 177 testes): datas/jornadas, máscaras, busca, gerador de
   senha, schemas, tradução de erros, serviços, Edge Function (autenticação, autorização, validação,
   rollback), regras da CLT, semanas, histórico, tabela, confirmação, formulários, editor de
   lançamento, página de escalas, fluxos de senha, guards e tela de usuários.

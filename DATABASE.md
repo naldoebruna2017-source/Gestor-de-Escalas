@@ -12,6 +12,7 @@ aplicadas em ordem:
 | `20261204183958_schedule_operations.sql` | Funções `copy_schedule_period`, `publish_schedule_period`, `get_schedule_period_history` e índice do histórico               |
 | `20261204184117_foreign_key_indexes.sql` | Índices das chaves estrangeiras de autoria (apontados pelo Performance Advisor)                                              |
 | `20261204191115_absences_workflow.sql`   | Revisão automática de ausências, notificação ao funcionário e bucket privado de comprovantes com RLS                         |
+| `20261204193956_report_indexes.sql`      | Índice por data da escala publicada (relatórios por período)                                                                 |
 
 Nunca edite uma migration já aplicada em produção: crie uma nova. Os nomes dos arquivos seguem as
 versões registradas no projeto Supabase (`supabase_migrations.schema_migrations`), para que

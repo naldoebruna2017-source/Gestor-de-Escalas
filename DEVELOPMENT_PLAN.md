@@ -61,15 +61,29 @@ atualização da documentação e relatório. A fase seguinte só começa com au
       pendentes); dados de demonstração removidos
 - [x] 163 testes Vitest, 118 verificações de banco
 
-## Fase 5 — Relatórios e acabamento
+## Fase 5 — Relatórios ✅ concluída
 
-- Horas planejadas × contratadas, horas noturnas, conformidade
-- Exportação CSV/PDF
-- Testes E2E (Playwright), auditoria de acessibilidade e desempenho
+- [x] Migration 008: índice por data da escala publicada (aplicada no Supabase)
+- [x] Relatório por período (até 92 dias) com atalhos (este mês, mês anterior, últimas 4 semanas),
+      escala publicada ou rascunho e filtro por setor
+- [x] Por funcionário: dias trabalhados, horas planejadas, contrato proporcional (admissão e
+      desligamento), saldo, horas noturnas, domingos, dias acima da jornada padrão, ausências por tipo
+      (a aprovada prevalece sobre a escala) e alertas da CLT
+- [x] Regras semanais avaliadas por semana completa (evita falso "sem folga" em períodos longos)
+- [x] Gráfico horas planejadas × contrato, exportação CSV para Excel e impressão/PDF com layout claro
+- [x] Leitura paginada (limite de 1000 linhas da API) com ordenação determinística
+- [x] 177 testes Vitest, 118 verificações de banco
+
+## Próximos passos sugeridos
+
+- Publicar na Vercel (produção a partir de `main`) e configurar o Auth do Supabase para o domínio.
+- Testes E2E (Playwright) contra um projeto Supabase de homologação.
+- Feriados nacionais/municipais e regras de convenção coletiva nos alertas e relatórios.
+- Solicitação de ausência pelo funcionário e notificações em tempo real.
 
 ## Pendências e riscos conhecidos
 
-- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 7 migrations, tipos gerados do
+- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 8 migrations, tipos gerados do
   banco real e Edge Function `admin-users` (respostas de autenticação verificadas). Falta validar
   convite/senha temporária com um administrador real.
 - **Templates de email e SMTP** precisam ser configurados no painel (ver README).
