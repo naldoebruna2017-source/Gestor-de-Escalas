@@ -1,462 +1,741 @@
-/**
- * Tipos do banco de dados no formato gerado por `supabase gen types typescript`.
- *
- * Este arquivo espelha as migrations em `supabase/migrations`. Após vincular o
- * projeto Supabase, regenere-o com `npm run db:types` — não edite manualmente
- * sem atualizar as migrations correspondentes.
- */
-
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
-
-type Timestamps = {
-  created_at: string
-  updated_at: string
-}
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
   public: {
     Tables: {
-      profiles: {
-        Row: Timestamps & {
-          id: string
-          email: string | null
-          full_name: string
-          role: Database['public']['Enums']['app_role']
-          is_active: boolean
-          must_change_password: boolean
-        }
-        Insert: Partial<Timestamps> & {
-          id: string
-          email?: string | null
-          full_name?: string
-          role?: Database['public']['Enums']['app_role']
-          is_active?: boolean
-          must_change_password?: boolean
-        }
-        Update: Partial<Timestamps> & {
-          id?: string
-          email?: string | null
-          full_name?: string
-          role?: Database['public']['Enums']['app_role']
-          is_active?: boolean
-          must_change_password?: boolean
-        }
-        Relationships: []
-      }
-      business_settings: {
-        Row: Timestamps & {
-          id: number
-          business_name: string
-          timezone: string
-          week_starts_on: number
-          night_period_start: string
-          night_period_end: string
-          max_daily_work_minutes: number
-          standard_daily_work_minutes: number
-          standard_weekly_work_minutes: number
-          min_rest_between_shifts_minutes: number
-          break_required_after_minutes: number
-          min_break_minutes: number
-          updated_by: string | null
-        }
-        Insert: Partial<Database['public']['Tables']['business_settings']['Row']>
-        Update: Partial<Database['public']['Tables']['business_settings']['Row']>
-        Relationships: [
-          {
-            foreignKeyName: 'business_settings_updated_by_fkey'
-            columns: ['updated_by']
-            isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      departments: {
-        Row: Timestamps & {
-          id: string
-          name: string
-          description: string | null
-          deleted_at: string | null
-        }
-        Insert: Partial<Timestamps> & {
-          id?: string
-          name: string
-          description?: string | null
-          deleted_at?: string | null
-        }
-        Update: Partial<Database['public']['Tables']['departments']['Row']>
-        Relationships: []
-      }
-      positions: {
-        Row: Timestamps & {
-          id: string
-          department_id: string | null
-          name: string
-          description: string | null
-          deleted_at: string | null
-        }
-        Insert: Partial<Timestamps> & {
-          id?: string
-          department_id?: string | null
-          name: string
-          description?: string | null
-          deleted_at?: string | null
-        }
-        Update: Partial<Database['public']['Tables']['positions']['Row']>
-        Relationships: [
-          {
-            foreignKeyName: 'positions_department_id_fkey'
-            columns: ['department_id']
-            isOneToOne: false
-            referencedRelation: 'departments'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      employees: {
-        Row: Timestamps & {
-          id: string
-          profile_id: string | null
-          full_name: string
-          display_name: string | null
-          registration_code: string | null
-          email: string | null
-          phone: string | null
-          department_id: string | null
-          position_id: string | null
-          status: Database['public']['Enums']['employment_status']
-          hire_date: string | null
-          termination_date: string | null
-          contract_weekly_minutes: number
-          color: string | null
-          notes: string | null
-          deleted_at: string | null
-        }
-        Insert: Partial<Timestamps> & {
-          id?: string
-          profile_id?: string | null
-          full_name: string
-          display_name?: string | null
-          registration_code?: string | null
-          email?: string | null
-          phone?: string | null
-          department_id?: string | null
-          position_id?: string | null
-          status?: Database['public']['Enums']['employment_status']
-          hire_date?: string | null
-          termination_date?: string | null
-          contract_weekly_minutes?: number
-          color?: string | null
-          notes?: string | null
-          deleted_at?: string | null
-        }
-        Update: Partial<Database['public']['Tables']['employees']['Insert']>
-        Relationships: [
-          {
-            foreignKeyName: 'employees_profile_id_fkey'
-            columns: ['profile_id']
-            isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'employees_department_id_fkey'
-            columns: ['department_id']
-            isOneToOne: false
-            referencedRelation: 'departments'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'employees_position_id_fkey'
-            columns: ['position_id']
-            isOneToOne: false
-            referencedRelation: 'positions'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      shift_templates: {
-        Row: Timestamps & {
-          id: string
-          name: string
-          code: string | null
-          start_time: string
-          end_time: string
-          break_minutes: number
-          gross_minutes: number | null
-          is_overnight: boolean | null
-          is_special: boolean
-          color: string | null
-          department_id: string | null
-          is_active: boolean
-          deleted_at: string | null
-        }
-        Insert: Partial<Timestamps> & {
-          id?: string
-          name: string
-          code?: string | null
-          start_time: string
-          end_time: string
-          break_minutes?: number
-          is_special?: boolean
-          color?: string | null
-          department_id?: string | null
-          is_active?: boolean
-          deleted_at?: string | null
-        }
-        Update: Partial<Database['public']['Tables']['shift_templates']['Insert']>
-        Relationships: [
-          {
-            foreignKeyName: 'shift_templates_department_id_fkey'
-            columns: ['department_id']
-            isOneToOne: false
-            referencedRelation: 'departments'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      schedule_periods: {
-        Row: Timestamps & {
-          id: string
-          start_date: string
-          end_date: string
-          status: Database['public']['Enums']['schedule_period_status']
-          published_version: number
-          published_at: string | null
-          published_by: string | null
-          has_unpublished_changes: boolean
-          notes: string | null
-          created_by: string | null
-          deleted_at: string | null
-        }
-        Insert: Partial<Timestamps> & {
-          id?: string
-          start_date: string
-          end_date: string
-          status?: Database['public']['Enums']['schedule_period_status']
-          published_version?: number
-          published_at?: string | null
-          published_by?: string | null
-          has_unpublished_changes?: boolean
-          notes?: string | null
-          created_by?: string | null
-          deleted_at?: string | null
-        }
-        Update: Partial<Database['public']['Tables']['schedule_periods']['Insert']>
-        Relationships: [
-          {
-            foreignKeyName: 'schedule_periods_published_by_fkey'
-            columns: ['published_by']
-            isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'schedule_periods_created_by_fkey'
-            columns: ['created_by']
-            isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      schedule_entries: {
-        Row: Timestamps & {
-          id: string
-          period_id: string
-          employee_id: string
-          work_date: string
-          entry_type: Database['public']['Enums']['schedule_entry_type']
-          shift_template_id: string | null
-          start_time: string | null
-          end_time: string | null
-          break_minutes: number
-          starts_at: string | null
-          ends_at: string | null
-          is_overnight: boolean | null
-          is_special: boolean
-          notes: string | null
-          created_by: string | null
-          updated_by: string | null
-        }
-        Insert: Partial<Timestamps> & {
-          id?: string
-          period_id: string
-          employee_id: string
-          work_date: string
-          entry_type?: Database['public']['Enums']['schedule_entry_type']
-          shift_template_id?: string | null
-          start_time?: string | null
-          end_time?: string | null
-          break_minutes?: number
-          is_special?: boolean
-          notes?: string | null
-          created_by?: string | null
-          updated_by?: string | null
-        }
-        Update: Partial<Database['public']['Tables']['schedule_entries']['Insert']>
-        Relationships: [
-          {
-            foreignKeyName: 'schedule_entries_period_id_fkey'
-            columns: ['period_id']
-            isOneToOne: false
-            referencedRelation: 'schedule_periods'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'schedule_entries_employee_id_fkey'
-            columns: ['employee_id']
-            isOneToOne: false
-            referencedRelation: 'employees'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'schedule_entries_shift_template_id_fkey'
-            columns: ['shift_template_id']
-            isOneToOne: false
-            referencedRelation: 'shift_templates'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      published_schedule_entries: {
-        Row: {
-          id: string
-          period_id: string
-          version: number
-          source_entry_id: string | null
-          employee_id: string
-          work_date: string
-          entry_type: Database['public']['Enums']['schedule_entry_type']
-          shift_template_id: string | null
-          start_time: string | null
-          end_time: string | null
-          break_minutes: number
-          starts_at: string | null
-          ends_at: string | null
-          is_overnight: boolean | null
-          is_special: boolean
-          notes: string | null
-          published_at: string
-          published_by: string | null
-        }
-        // Escrita exclusiva por funções do servidor.
-        Insert: never
-        Update: never
-        Relationships: [
-          {
-            foreignKeyName: 'published_schedule_entries_period_id_fkey'
-            columns: ['period_id']
-            isOneToOne: false
-            referencedRelation: 'schedule_periods'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'published_schedule_entries_employee_id_fkey'
-            columns: ['employee_id']
-            isOneToOne: false
-            referencedRelation: 'employees'
-            referencedColumns: ['id']
-          },
-          {
-            foreignKeyName: 'published_schedule_entries_shift_template_id_fkey'
-            columns: ['shift_template_id']
-            isOneToOne: false
-            referencedRelation: 'shift_templates'
-            referencedColumns: ['id']
-          },
-        ]
-      }
       absences: {
-        Row: Timestamps & {
-          id: string
-          employee_id: string
-          absence_type: Database['public']['Enums']['absence_type']
-          start_date: string
-          end_date: string
-          status: Database['public']['Enums']['absence_status']
-          reason: string | null
-          document_path: string | null
-          requested_by: string | null
-          reviewed_by: string | null
-          reviewed_at: string | null
-        }
-        Insert: Partial<Timestamps> & {
-          id?: string
-          employee_id: string
-          absence_type: Database['public']['Enums']['absence_type']
-          start_date: string
-          end_date: string
-          status?: Database['public']['Enums']['absence_status']
-          reason?: string | null
-          document_path?: string | null
-          requested_by?: string | null
-          reviewed_by?: string | null
-          reviewed_at?: string | null
-        }
-        Update: Partial<Database['public']['Tables']['absences']['Insert']>
-        Relationships: [
-          {
-            foreignKeyName: 'absences_employee_id_fkey'
-            columns: ['employee_id']
-            isOneToOne: false
-            referencedRelation: 'employees'
-            referencedColumns: ['id']
-          },
-        ]
-      }
-      notifications: {
         Row: {
-          id: string
-          recipient_id: string
-          type: Database['public']['Enums']['notification_type']
-          title: string
-          body: string | null
-          data: Json
-          read_at: string | null
+          absence_type: Database["public"]["Enums"]["absence_type"]
           created_at: string
+          document_path: string | null
+          employee_id: string
+          end_date: string
+          id: string
+          reason: string | null
+          requested_by: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          start_date: string
+          status: Database["public"]["Enums"]["absence_status"]
+          updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          id?: string
-          recipient_id: string
-          type?: Database['public']['Enums']['notification_type']
-          title: string
-          body?: string | null
-          data?: Json
-          read_at?: string | null
+          absence_type: Database["public"]["Enums"]["absence_type"]
           created_at?: string
+          document_path?: string | null
+          employee_id: string
+          end_date: string
+          id?: string
+          reason?: string | null
+          requested_by?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          start_date: string
+          status?: Database["public"]["Enums"]["absence_status"]
+          updated_at?: string
         }
-        // Destinatários só podem atualizar read_at (privilégio de coluna).
         Update: {
-          read_at?: string | null
+          absence_type?: Database["public"]["Enums"]["absence_type"]
+          created_at?: string
+          document_path?: string | null
+          employee_id?: string
+          end_date?: string
+          id?: string
+          reason?: string | null
+          requested_by?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          start_date?: string
+          status?: Database["public"]["Enums"]["absence_status"]
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: 'notifications_recipient_id_fkey'
-            columns: ['recipient_id']
+            foreignKeyName: "absences_employee_id_fkey"
+            columns: ["employee_id"]
             isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "absences_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "absences_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
       audit_logs: {
         Row: {
-          id: number
-          table_name: string
-          record_id: string
-          action: Database['public']['Enums']['audit_action']
-          old_data: Json | null
-          new_data: Json | null
-          changed_fields: string[] | null
+          action: Database["public"]["Enums"]["audit_action"]
           actor_id: string | null
           actor_source: string
+          changed_fields: string[] | null
           created_at: string
+          id: number
+          new_data: Json | null
+          old_data: Json | null
+          record_id: string
+          table_name: string
         }
-        // Escrita exclusiva por trigger.
-        Insert: never
-        Update: never
+        ComputedFields: never
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          actor_source: string
+          changed_fields?: string[] | null
+          created_at?: string
+          id?: never
+          new_data?: Json | null
+          old_data?: Json | null
+          record_id: string
+          table_name: string
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_id?: string | null
+          actor_source?: string
+          changed_fields?: string[] | null
+          created_at?: string
+          id?: never
+          new_data?: Json | null
+          old_data?: Json | null
+          record_id?: string
+          table_name?: string
+        }
         Relationships: []
+      }
+      business_settings: {
+        Row: {
+          break_required_after_minutes: number
+          business_name: string
+          created_at: string
+          id: number
+          max_daily_work_minutes: number
+          min_break_minutes: number
+          min_rest_between_shifts_minutes: number
+          night_period_end: string
+          night_period_start: string
+          standard_daily_work_minutes: number
+          standard_weekly_work_minutes: number
+          timezone: string
+          updated_at: string
+          updated_by: string | null
+          week_starts_on: number
+        }
+        ComputedFields: never
+        Insert: {
+          break_required_after_minutes?: number
+          business_name?: string
+          created_at?: string
+          id?: number
+          max_daily_work_minutes?: number
+          min_break_minutes?: number
+          min_rest_between_shifts_minutes?: number
+          night_period_end?: string
+          night_period_start?: string
+          standard_daily_work_minutes?: number
+          standard_weekly_work_minutes?: number
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+          week_starts_on?: number
+        }
+        Update: {
+          break_required_after_minutes?: number
+          business_name?: string
+          created_at?: string
+          id?: number
+          max_daily_work_minutes?: number
+          min_break_minutes?: number
+          min_rest_between_shifts_minutes?: number
+          night_period_end?: string
+          night_period_start?: string
+          standard_daily_work_minutes?: number
+          standard_weekly_work_minutes?: number
+          timezone?: string
+          updated_at?: string
+          updated_by?: string | null
+          week_starts_on?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      departments: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      employees: {
+        Row: {
+          color: string | null
+          contract_weekly_minutes: number
+          created_at: string
+          deleted_at: string | null
+          department_id: string | null
+          display_name: string | null
+          email: string | null
+          full_name: string
+          hire_date: string | null
+          id: string
+          notes: string | null
+          phone: string | null
+          position_id: string | null
+          profile_id: string | null
+          registration_code: string | null
+          status: Database["public"]["Enums"]["employment_status"]
+          termination_date: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string | null
+          contract_weekly_minutes?: number
+          created_at?: string
+          deleted_at?: string | null
+          department_id?: string | null
+          display_name?: string | null
+          email?: string | null
+          full_name: string
+          hire_date?: string | null
+          id?: string
+          notes?: string | null
+          phone?: string | null
+          position_id?: string | null
+          profile_id?: string | null
+          registration_code?: string | null
+          status?: Database["public"]["Enums"]["employment_status"]
+          termination_date?: string | null
+          updated_at?: string
+        }
+        Update: {
+          color?: string | null
+          contract_weekly_minutes?: number
+          created_at?: string
+          deleted_at?: string | null
+          department_id?: string | null
+          display_name?: string | null
+          email?: string | null
+          full_name?: string
+          hire_date?: string | null
+          id?: string
+          notes?: string | null
+          phone?: string | null
+          position_id?: string | null
+          profile_id?: string | null
+          registration_code?: string | null
+          status?: Database["public"]["Enums"]["employment_status"]
+          termination_date?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employees_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employees_position_id_fkey"
+            columns: ["position_id"]
+            isOneToOne: false
+            referencedRelation: "positions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employees_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          data: NonNullable<Json>
+          id: string
+          read_at: string | null
+          recipient_id: string
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          read_at?: string | null
+          recipient_id: string
+          title: string
+          type?: Database["public"]["Enums"]["notification_type"]
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          read_at?: string | null
+          recipient_id?: string
+          title?: string
+          type?: Database["public"]["Enums"]["notification_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      positions: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          department_id: string | null
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          department_id?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          department_id?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "positions_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          is_active: boolean
+          must_change_password: boolean
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id: string
+          is_active?: boolean
+          must_change_password?: boolean
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          is_active?: boolean
+          must_change_password?: boolean
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      published_schedule_entries: {
+        Row: {
+          break_minutes: number
+          employee_id: string
+          end_time: string | null
+          ends_at: string | null
+          entry_type: Database["public"]["Enums"]["schedule_entry_type"]
+          id: string
+          is_overnight: boolean | null
+          is_special: boolean
+          notes: string | null
+          period_id: string
+          published_at: string
+          published_by: string | null
+          shift_template_id: string | null
+          source_entry_id: string | null
+          start_time: string | null
+          starts_at: string | null
+          version: number
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          break_minutes?: number
+          employee_id: string
+          end_time?: string | null
+          ends_at?: string | null
+          entry_type: Database["public"]["Enums"]["schedule_entry_type"]
+          id?: string
+          is_overnight?: never
+          is_special?: boolean
+          notes?: string | null
+          period_id: string
+          published_at?: string
+          published_by?: string | null
+          shift_template_id?: string | null
+          source_entry_id?: string | null
+          start_time?: string | null
+          starts_at?: string | null
+          version: number
+          work_date: string
+        }
+        Update: {
+          break_minutes?: number
+          employee_id?: string
+          end_time?: string | null
+          ends_at?: string | null
+          entry_type?: Database["public"]["Enums"]["schedule_entry_type"]
+          id?: string
+          is_overnight?: never
+          is_special?: boolean
+          notes?: string | null
+          period_id?: string
+          published_at?: string
+          published_by?: string | null
+          shift_template_id?: string | null
+          source_entry_id?: string | null
+          start_time?: string | null
+          starts_at?: string | null
+          version?: number
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "published_schedule_entries_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_schedule_entries_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "schedule_periods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_schedule_entries_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_schedule_entries_shift_template_id_fkey"
+            columns: ["shift_template_id"]
+            isOneToOne: false
+            referencedRelation: "shift_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schedule_entries: {
+        Row: {
+          break_minutes: number
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          end_time: string | null
+          ends_at: string | null
+          entry_type: Database["public"]["Enums"]["schedule_entry_type"]
+          id: string
+          is_overnight: boolean | null
+          is_special: boolean
+          notes: string | null
+          period_id: string
+          shift_template_id: string | null
+          start_time: string | null
+          starts_at: string | null
+          updated_at: string
+          updated_by: string | null
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          break_minutes?: number
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          end_time?: string | null
+          ends_at?: string | null
+          entry_type?: Database["public"]["Enums"]["schedule_entry_type"]
+          id?: string
+          is_overnight?: never
+          is_special?: boolean
+          notes?: string | null
+          period_id: string
+          shift_template_id?: string | null
+          start_time?: string | null
+          starts_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          work_date: string
+        }
+        Update: {
+          break_minutes?: number
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          end_time?: string | null
+          ends_at?: string | null
+          entry_type?: Database["public"]["Enums"]["schedule_entry_type"]
+          id?: string
+          is_overnight?: never
+          is_special?: boolean
+          notes?: string | null
+          period_id?: string
+          shift_template_id?: string | null
+          start_time?: string | null
+          starts_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_entries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_entries_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_entries_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "schedule_periods"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_entries_shift_template_id_fkey"
+            columns: ["shift_template_id"]
+            isOneToOne: false
+            referencedRelation: "shift_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_entries_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schedule_periods: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          end_date: string
+          has_unpublished_changes: boolean
+          id: string
+          notes: string | null
+          published_at: string | null
+          published_by: string | null
+          published_version: number
+          start_date: string
+          status: Database["public"]["Enums"]["schedule_period_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          end_date: string
+          has_unpublished_changes?: boolean
+          id?: string
+          notes?: string | null
+          published_at?: string | null
+          published_by?: string | null
+          published_version?: number
+          start_date: string
+          status?: Database["public"]["Enums"]["schedule_period_status"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          end_date?: string
+          has_unpublished_changes?: boolean
+          id?: string
+          notes?: string | null
+          published_at?: string | null
+          published_by?: string | null
+          published_version?: number
+          start_date?: string
+          status?: Database["public"]["Enums"]["schedule_period_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_periods_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_periods_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shift_templates: {
+        Row: {
+          break_minutes: number
+          code: string | null
+          color: string | null
+          created_at: string
+          deleted_at: string | null
+          department_id: string | null
+          end_time: string
+          gross_minutes: number | null
+          id: string
+          is_active: boolean
+          is_overnight: boolean | null
+          is_special: boolean
+          name: string
+          start_time: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          break_minutes?: number
+          code?: string | null
+          color?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          department_id?: string | null
+          end_time: string
+          gross_minutes?: never
+          id?: string
+          is_active?: boolean
+          is_overnight?: never
+          is_special?: boolean
+          name: string
+          start_time: string
+          updated_at?: string
+        }
+        Update: {
+          break_minutes?: number
+          code?: string | null
+          color?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          department_id?: string | null
+          end_time?: string
+          gross_minutes?: never
+          id?: string
+          is_active?: boolean
+          is_overnight?: never
+          is_special?: boolean
+          name?: string
+          start_time?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_templates_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -464,39 +743,54 @@ export type Database = {
     }
     Functions: {
       copy_schedule_period: {
-        Args: { p_source_period_id: string; p_target_period_id: string; p_replace?: boolean }
-        Returns: Json
-      }
-      publish_schedule_period: {
-        Args: { p_period_id: string }
+        Args: {
+          p_replace?: boolean
+          p_source_period_id: string
+          p_target_period_id: string
+        }
         Returns: Json
       }
       get_schedule_period_history: {
-        Args: { p_period_id: string; p_limit?: number }
+        Args: { p_limit?: number; p_period_id: string }
         Returns: {
-          id: number
-          table_name: string
-          action: Database['public']['Enums']['audit_action']
-          changed_fields: string[] | null
-          old_data: Json | null
-          new_data: Json | null
-          actor_id: string | null
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_id: string
           actor_name: string
-          employee_name: string | null
+          changed_fields: string[]
           created_at: string
+          employee_name: string
+          id: number
+          new_data: Json
+          old_data: Json
+          table_name: string
         }[]
       }
+      publish_schedule_period: { Args: { p_period_id: string }; Returns: Json }
     }
     Enums: {
-      app_role: 'admin' | 'manager' | 'employee'
-      employment_status: 'active' | 'on_leave' | 'terminated'
-      schedule_period_status: 'draft' | 'published' | 'archived'
+      absence_status: "pending" | "approved" | "rejected" | "cancelled"
+      absence_type:
+        | "day_off"
+        | "vacation"
+        | "medical_leave"
+        | "absence"
+        | "time_bank"
+      app_role: "admin" | "manager" | "employee"
+      audit_action: "insert" | "update" | "delete"
+      employment_status: "active" | "on_leave" | "terminated"
+      notification_type:
+        | "schedule_published"
+        | "schedule_changed"
+        | "absence_updated"
+        | "general"
       schedule_entry_type:
-        'work' | 'day_off' | 'vacation' | 'medical_leave' | 'absence' | 'time_bank'
-      absence_type: 'day_off' | 'vacation' | 'medical_leave' | 'absence' | 'time_bank'
-      absence_status: 'pending' | 'approved' | 'rejected' | 'cancelled'
-      notification_type: 'schedule_published' | 'schedule_changed' | 'absence_updated' | 'general'
-      audit_action: 'insert' | 'update' | 'delete'
+        | "work"
+        | "day_off"
+        | "vacation"
+        | "medical_leave"
+        | "absence"
+        | "time_bank"
+      schedule_period_status: "draft" | "published" | "archived"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -504,11 +798,152 @@ export type Database = {
   }
 }
 
-type PublicSchema = Database['public']
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-export type Tables<T extends keyof PublicSchema['Tables']> = PublicSchema['Tables'][T]['Row']
-export type TablesInsert<T extends keyof PublicSchema['Tables']> =
-  PublicSchema['Tables'][T]['Insert']
-export type TablesUpdate<T extends keyof PublicSchema['Tables']> =
-  PublicSchema['Tables'][T]['Update']
-export type Enums<T extends keyof PublicSchema['Enums']> = PublicSchema['Enums'][T]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      absence_status: ["pending", "approved", "rejected", "cancelled"],
+      absence_type: [
+        "day_off",
+        "vacation",
+        "medical_leave",
+        "absence",
+        "time_bank",
+      ],
+      app_role: ["admin", "manager", "employee"],
+      audit_action: ["insert", "update", "delete"],
+      employment_status: ["active", "on_leave", "terminated"],
+      notification_type: [
+        "schedule_published",
+        "schedule_changed",
+        "absence_updated",
+        "general",
+      ],
+      schedule_entry_type: [
+        "work",
+        "day_off",
+        "vacation",
+        "medical_leave",
+        "absence",
+        "time_bank",
+      ],
+      schedule_period_status: ["draft", "published", "archived"],
+    },
+  },
+} as const

@@ -5,13 +5,18 @@ aplicadas em ordem:
 
 | Migration                                | Conteúdo                                                                                                                     |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `20261201120000_foundation.sql`          | Extensão `btree_gist`, schema `private`, enums, funções utilitárias, `profiles`, funções de autorização, `business_settings` |
-| `20261201120100_core_tables.sql`         | Demais tabelas, índices, constraints, triggers de validação, `updated_at` e auditoria                                        |
-| `20261201120200_security_policies.sql`   | Privilégios (GRANT/REVOKE) e políticas RLS                                                                                   |
-| `20261202120000_registry_integrity.sql`  | Troca obrigatória de senha (`profiles.must_change_password`) e integridade entre funcionários, setores e cargos              |
-| `20261203120000_schedule_operations.sql` | Funções `copy_schedule_period`, `publish_schedule_period`, `get_schedule_period_history` e índice do histórico               |
+| `20261204183623_foundation.sql`          | Extensão `btree_gist`, schema `private`, enums, funções utilitárias, `profiles`, funções de autorização, `business_settings` |
+| `20261204183742_core_tables.sql`         | Demais tabelas, índices, constraints, triggers de validação, `updated_at` e auditoria                                        |
+| `20261204183841_security_policies.sql`   | Privilégios (GRANT/REVOKE) e políticas RLS                                                                                   |
+| `20261204183914_registry_integrity.sql`  | Troca obrigatória de senha (`profiles.must_change_password`) e integridade entre funcionários, setores e cargos              |
+| `20261204183958_schedule_operations.sql` | Funções `copy_schedule_period`, `publish_schedule_period`, `get_schedule_period_history` e índice do histórico               |
+| `20261204184117_foreign_key_indexes.sql` | Índices das chaves estrangeiras de autoria (apontados pelo Performance Advisor)                                              |
 
-Nunca edite uma migration já aplicada em produção: crie uma nova.
+Nunca edite uma migration já aplicada em produção: crie uma nova. Os nomes dos arquivos seguem as
+versões registradas no projeto Supabase (`supabase_migrations.schema_migrations`), para que
+`supabase db push` aplique apenas o que for novo.
+
+**Projeto de produção:** `gestor-escalas` (ref `mxukmtyjvbckpepgdxgn`, região `sa-east-1`, São Paulo).
 
 ## Diagrama
 
@@ -83,6 +88,11 @@ funcionários. A publicação substitui a cópia em `published_schedule_entries`
 | `get_schedule_period_history(periodo, limite)`      | `SECURITY INVOKER` (RLS de `audit_logs`)       | Eventos de lançamentos e do período, com nome do autor e do funcionário. Funcionários recebem lista vazia.                                                                                                                                                                                            |
 
 Todas têm `EXECUTE` revogado de `anon`/`public` e concedido apenas a `authenticated`.
+
+> **Security Advisor do Supabase:** o aviso `authenticated_security_definer_function_executable`
+> para `publish_schedule_period` é **intencional**. A função precisa gravar em
+> `published_schedule_entries` e `notifications`, que a API não pode gravar diretamente, e sua
+> primeira instrução recusa quem não é admin/gerente ativo (coberto pelos testes de banco).
 
 **Cadastros** — nomes únicos (sem diferenciar maiúsculas) entre registros não excluídos; carga semanal
 de 1h a 44h; desligamento exige data; ausências ativas (`pending`/`approved`) não se sobrepõem;

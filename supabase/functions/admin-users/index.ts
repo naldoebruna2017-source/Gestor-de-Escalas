@@ -17,11 +17,29 @@ function requireEnv(name: string): string {
   return value
 }
 
-const admin: SupabaseClient = createClient(
-  requireEnv('SUPABASE_URL'),
-  requireEnv('SUPABASE_SERVICE_ROLE_KEY'),
-  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
-)
+/**
+ * Chave administrativa injetada pelo Supabase: a legada (SUPABASE_SERVICE_ROLE_KEY)
+ * ou, se as chaves legadas forem desativadas, a nova chave secreta
+ * (SUPABASE_SECRET_KEYS, objeto JSON { nome: chave }).
+ */
+function adminKey(): string {
+  const legacy = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (legacy) return legacy
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}') as Record<string, string>
+    const key = keys.default ?? Object.values(keys)[0]
+    if (key) return key
+  } catch {
+    // Formato inesperado: cai no erro abaixo.
+  }
+  throw new Error(
+    'Chave administrativa do Supabase ausente (SUPABASE_SERVICE_ROLE_KEY ou SUPABASE_SECRET_KEYS).',
+  )
+}
+
+const admin: SupabaseClient = createClient(requireEnv('SUPABASE_URL'), adminKey(), {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+})
 
 function isAlreadyRegistered(error: { code?: string; message?: string; status?: number }): boolean {
   return (

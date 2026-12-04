@@ -4,7 +4,8 @@ Sistema web para gerenciar as escalas de trabalho de um bar: funcionários, turn
 com rascunho e publicação independentes e histórico completo de alterações. Substitui a planilha
 Google Sheets usada hoje.
 
-> **Status:** Fase 3 (escalas) concluída. Veja [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md).
+> **Status:** Fase 3 (escalas) concluída. Banco e Edge Function publicados no projeto Supabase
+> `gestor-escalas` (São Paulo). Veja [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md).
 
 ## Stack
 

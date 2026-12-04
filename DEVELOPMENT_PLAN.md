@@ -62,12 +62,9 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 
 ## Pendências e riscos conhecidos
 
-- **Tipos do banco escritos à mão** espelhando as migrations (não havia Docker/projeto para gerar).
-  Após `supabase link`, rodar `npm run db:types` e revisar o diff.
-- **Migrations e Edge Function ainda não aplicadas** em nenhum projeto Supabase — aguardando a
-  indicação do projeto de destino.
-- **Edge Function testada por unidade e `deno check`**, mas ainda não executada no runtime real do
-  Supabase (requer o projeto). Validar convite e senha temporária após o deploy.
+- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 6 migrations, tipos gerados do
+  banco real e Edge Function `admin-users` (respostas de autenticação verificadas). Falta validar
+  convite/senha temporária com um administrador real.
 - **Templates de email e SMTP** precisam ser configurados no painel (ver README).
 - **Alertas da CLT** cobrem as regras mais comuns; feriados, escala 12×36, trabalho aos domingos
   (revezamento) e regras de convenção coletiva não são avaliados.

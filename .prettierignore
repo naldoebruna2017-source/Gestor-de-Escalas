@@ -4,3 +4,4 @@ coverage
 supabase/.temp
 package-lock.json
 *.sql
+src/types/database.types.ts
