@@ -17,8 +17,8 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run functions:check && npm run build",
     "db:types": "supabase gen types typescript --linked --schema public > src/types/database.types.ts",
     "db:push": "supabase db push",
-    "functions:check": "deno check --quiet supabase/functions/admin-users/index.ts",
-    "functions:deploy": "supabase functions deploy admin-users"
+    "functions:check": "deno check --quiet supabase/functions/admin-users/index.ts supabase/functions/sheet-download/index.ts",
+    "functions:deploy": "supabase functions deploy admin-users && supabase functions deploy sheet-download"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -36,6 +36,7 @@
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
     "react-router-dom": "^7.18.7",
+    "read-excel-file": "9.3.20",
     "recharts": "^3.11.3",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",

@@ -4,7 +4,7 @@ Sistema web para gerenciar as escalas de trabalho de um bar: funcionários, turn
 com rascunho e publicação independentes e histórico completo de alterações. Substitui a planilha
 Google Sheets usada hoje.
 
-> **Status:** Fase 5 (relatórios) concluída. Banco e Edge Function publicados no projeto Supabase
+> **Status:** Fase 5 (relatórios) e importação de planilhas concluídas. Banco e Edge Functions publicados no projeto Supabase
 > `gestor-escalas` (São Paulo). Veja [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md).
 
 ## Stack
@@ -79,6 +79,9 @@ recusa chaves secretas na inicialização.
    # opcional: restringir CORS ao domínio do app
    npx supabase secrets set ALLOWED_ORIGINS=https://<seu-app>.vercel.app
    ```
+   O mesmo comando publica a `sheet-download` (importação por link do Google Sheets). Ela **não**
+   usa a `service_role`: lê o papel do chamador com o próprio token dele e só baixa planilhas do
+   Google (o endereço é montado a partir do identificador da planilha, nunca o recebido).
 6. **Templates de email** (Authentication → Emails): substitua o corpo de _Invite user_ e
    _Reset password_ pelo conteúdo de `supabase/templates/invite.html` e `recovery.html`. Eles levam a
    `/definir-senha?token_hash=…`, fluxo compatível com o login PKCE do app.
@@ -111,8 +114,8 @@ ligado à branch `main` (cada push na `main` publica em produção; outras branc
 | `npm run format`           | Prettier                                                                             |
 | `npm run db:types`         | Regenera `src/types/database.types.ts` a partir do projeto vinculado                 |
 | `npm run db:push`          | Aplica migrations pendentes no projeto vinculado                                     |
-| `npm run functions:check`  | Verifica os tipos da Edge Function com Deno                                          |
-| `npm run functions:deploy` | Publica a Edge Function `admin-users` no projeto vinculado                           |
+| `npm run functions:check`  | Verifica os tipos das Edge Functions com Deno                                        |
+| `npm run functions:deploy` | Publica as Edge Functions `admin-users` e `sheet-download` no projeto vinculado      |
 
 ## Documentação
 
@@ -122,14 +125,15 @@ ligado à branch `main` (cada push na `main` publica em produção; outras branc
 
 ## Funcionalidades disponíveis
 
-| Módulo             | Situação                                                                                                                                                                                                                                                                 |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Autenticação       | Login, "Esqueci minha senha", convite por email, senha temporária com troca obrigatória, alterar senha                                                                                                                                                                   |
-| Funcionários       | Cadastro completo, busca sem acentos, filtros, arquivar/restaurar, vínculo com login                                                                                                                                                                                     |
-| Turnos             | Modelos com duração bruta/líquida, horas noturnas, virada da meia-noite, horário especial                                                                                                                                                                                |
-| Configurações      | Estabelecimento e limites da CLT (admin), setores e cargos, usuários e papéis (admin)                                                                                                                                                                                    |
-| Escalas            | Grade semanal funcionário × dia (lista por dia no celular), modelos de turno, jornadas noturnas e fracionadas, "aplicar também em" outros dias, copiar semana anterior, rascunho × publicação versionada com notificação, alertas da CLT, totais semanais e histórico    |
-| Folgas e ausências | Registro por período, aprovação/recusa/cancelamento (revisão registrada pelo banco), comprovante em PDF/imagem (Storage privado), filtros, reflexo na grade da escala e notificação ao funcionário                                                                       |
-| Minha escala       | Escala publicada da semana para o funcionário, totais, ausências e notificações (sino no cabeçalho)                                                                                                                                                                      |
-| Dashboard          | Indicadores reais: ativos, escalados e ausentes hoje, horas da semana × contrato, horas por dia, escala de hoje, próximas ausências e pendências                                                                                                                         |
-| Relatórios         | Por período (até 92 dias), escala publicada ou rascunho, por setor: dias e horas trabalhadas, contrato proporcional e saldo, horas noturnas, domingos, dias acima da jornada, ausências por tipo e alertas da CLT; gráfico, exportação CSV (Excel pt-BR) e impressão/PDF |
+| Módulo             | Situação                                                                                                                                                                                                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Autenticação       | Login, "Esqueci minha senha", convite por email, senha temporária com troca obrigatória, alterar senha                                                                                                                                                                                                         |
+| Funcionários       | Cadastro completo, busca sem acentos, filtros, arquivar/restaurar, vínculo com login                                                                                                                                                                                                                           |
+| Turnos             | Modelos com duração bruta/líquida, horas noturnas, virada da meia-noite, horário especial                                                                                                                                                                                                                      |
+| Configurações      | Estabelecimento e limites da CLT (admin), setores e cargos, usuários e papéis (admin)                                                                                                                                                                                                                          |
+| Escalas            | Grade semanal funcionário × dia (lista por dia no celular), modelos de turno, jornadas noturnas e fracionadas, "aplicar também em" outros dias, copiar semana anterior, rascunho × publicação versionada com notificação, alertas da CLT, totais semanais e histórico                                          |
+| Folgas e ausências | Registro por período, aprovação/recusa/cancelamento (revisão registrada pelo banco), comprovante em PDF/imagem (Storage privado), filtros, reflexo na grade da escala e notificação ao funcionário                                                                                                             |
+| Minha escala       | Escala publicada da semana para o funcionário, totais, ausências e notificações (sino no cabeçalho)                                                                                                                                                                                                            |
+| Dashboard          | Indicadores reais: ativos, escalados e ausentes hoje, horas da semana × contrato, horas por dia, escala de hoje, próximas ausências e pendências                                                                                                                                                               |
+| Relatórios         | Por período (até 92 dias), escala publicada ou rascunho, por setor: dias e horas trabalhadas, contrato proporcional e saldo, horas noturnas, domingos, dias acima da jornada, ausências por tipo e alertas da CLT; gráfico, exportação CSV (Excel pt-BR) e impressão/PDF                                       |
+| Importar planilha  | Em Escalas → "Importar planilha" (gestão): arquivo .xlsx/.csv ou link do Google Sheets, formato grade (funcionários × datas) ou lista (modelo para download), associação de nomes aos funcionários, pré-visualização com conflitos e alertas da CLT, substituir ou só preencher dias vazios; grava no rascunho |

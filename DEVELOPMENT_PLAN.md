@@ -74,17 +74,31 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 - [x] Leitura paginada (limite de 1000 linhas da API) com ordenação determinística
 - [x] 177 testes Vitest, 118 verificações de banco
 
+## Importação de planilhas ✅ concluída
+
+- [x] Migration 009: RPC `import_schedule_entries` (tudo ou nada, modos substituir/preencher, cria as
+      semanas que faltarem, erros com a linha da planilha) — aplicada no Supabase
+- [x] Edge Function `sheet-download`: link do Google Sheets ("qualquer pessoa com o link"), sem
+      `service_role`, protegida contra SSRF — publicada no Supabase
+- [x] Leitura de .xlsx (todas as abas) e .csv (`;`/`,`, UTF-8 ou Windows-1252); modelo para download
+- [x] Formatos grade (funcionários × datas, várias semanas por aba) e lista; células com horários,
+      nomes de turno, folga/férias/atestado/falta/banco de horas, turnos fracionados e especiais
+- [x] Associação automática de nomes (matrícula, nome, nome de exibição) com ajuste manual ou "Ignorar"
+- [x] Pré-visualização com conflitos, sobreposições e alertas da CLT; opção de importar sem as linhas
+      com erro
+- [x] 221 testes Vitest, 145 verificações de banco
+- [ ] Ajustar o leitor ao layout exato da planilha atual do bar (aguardando a planilha)
+
 ## Próximos passos sugeridos
 
-- Publicar na Vercel (produção a partir de `main`) e configurar o Auth do Supabase para o domínio.
 - Testes E2E (Playwright) contra um projeto Supabase de homologação.
 - Feriados nacionais/municipais e regras de convenção coletiva nos alertas e relatórios.
 - Solicitação de ausência pelo funcionário e notificações em tempo real.
 
 ## Pendências e riscos conhecidos
 
-- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 8 migrations, tipos gerados do
-  banco real e Edge Function `admin-users` (respostas de autenticação verificadas). Falta validar
+- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 9 migrations, tipos gerados do
+  banco real e Edge Functions `admin-users` e `sheet-download` (respostas de autenticação verificadas). Falta validar
   convite/senha temporária com um administrador real.
 - **Templates de email e SMTP** precisam ser configurados no painel (ver README).
 - **Alertas da CLT** cobrem as regras mais comuns; feriados, escala 12×36, trabalho aos domingos

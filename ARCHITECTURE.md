@@ -43,6 +43,7 @@ src/
     my-schedule/  Escala publicada do funcionário
     notifications/ Sino de notificações (cabeçalho)
     reports/      Relatórios por período (tabela, gráfico, CSV, impressão)
+    schedule-import/ Importação de planilhas: leitura (.xlsx/.csv), layouts grade/lista, associação, pré-visualização
   hooks/          Hooks genéricos (media query, estado persistido de UI)
   lib/            Infra: validação de env, cliente Supabase, QueryClient, cn()
   services/       Acesso a dados (única camada que chama o Supabase)
@@ -51,7 +52,7 @@ src/
   utils/          Funções puras: datas/horários (fuso, jornadas noturnas), metadados da escala
 supabase/
   config.jsonc    Configuração do Supabase CLI (ambiente local)
-  functions/      Edge Functions (Deno): admin-users — handler.ts (lógica testável) + index.ts (runtime)
+  functions/      Edge Functions (Deno): admin-users e sheet-download — handler.ts (lógica testável) + index.ts (runtime)
   templates/      Templates de email do Auth (convite e recuperação)
   migrations/     Migrations SQL versionadas (fonte da verdade do schema)
   seed.sql        Seed local — sem dados fictícios
@@ -107,23 +108,24 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 
 ## Decisões
 
-| Tema                  | Decisão                                                                                | Motivo                                                                                                                  |
-| --------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Roteamento            | React Router 7 (`createBrowserRouter`), páginas com `lazy()`                           | Code splitting por rota (Recharts só carrega no dashboard)                                                              |
-| Estado de servidor    | TanStack Query; sem store global                                                       | Cache, revalidação e estados de carregamento padronizados                                                               |
-| Sessão                | `AuthProvider` escuta `onAuthStateChange`; perfil buscado via Query                    | Papel vem do banco (`profiles.role`), nunca do JWT ou metadados do cliente                                              |
-| Autorização na UI     | `RequireAuth`, `RequireRole`, navegação filtrada por papel                             | Conveniência visual; a garantia real é a RLS                                                                            |
-| Variáveis de ambiente | Validadas com Zod na inicialização; chaves secretas são rejeitadas                     | Falha explícita em vez de tela em branco; evita vazar `service_role`                                                    |
-| Datas                 | `date-fns` + `@date-fns/tz`; datas de calendário como `YYYY-MM-DD`                     | Evita deslocamentos de fuso; regras de jornada noturna espelham o SQL                                                   |
-| Tema                  | Somente escuro; tokens CSS em `src/index.css` (`--success`, `--day-off`, `--special`…) | Identidade visual pedida; cores de domínio centralizadas                                                                |
-| shadcn/ui             | Componentes versionados no repositório (`components.json` configurado)                 | O registro `ui.shadcn.com` estava inacessível no ambiente de criação; o CLI funciona normalmente para novos componentes |
-| Lint/format           | oxlint + Prettier (com ordenação de classes Tailwind)                                  | Padrão do template Vite atual; rápido                                                                                   |
-| Gestão de contas      | Edge Function `admin-users` com lógica injetável e testada                             | `service_role` só no servidor; autorização revalidada no banco a cada chamada                                           |
-| Senha sem SMTP        | Criação com senha temporária + `must_change_password`                                  | O SMTP padrão do Supabase só envia para a equipe do projeto                                                             |
-| Links de email        | `token_hash` + `verifyOtp` em `/definir-senha`                                         | Compatível com PKCE; o token é removido da URL após o uso                                                               |
-| Alertas da CLT        | Calculados no cliente, como avisos                                                     | Resposta imediata na grade; casos excepcionais (acordos) continuam possíveis                                            |
-| Copiar semana         | RPC com inserção linha a linha                                                         | Conflitos pontuais não impedem a cópia do restante e são reportados                                                     |
-| Rascunho × publicação | Tabelas separadas (`schedule_entries` × `published_schedule_entries`)                  | Funcionários nunca veem rascunhos; editar não altera o que já foi publicado                                             |
+| Tema                  | Decisão                                                                                | Motivo                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Roteamento            | React Router 7 (`createBrowserRouter`), páginas com `lazy()`                           | Code splitting por rota (Recharts só carrega no dashboard)                                                                 |
+| Estado de servidor    | TanStack Query; sem store global                                                       | Cache, revalidação e estados de carregamento padronizados                                                                  |
+| Sessão                | `AuthProvider` escuta `onAuthStateChange`; perfil buscado via Query                    | Papel vem do banco (`profiles.role`), nunca do JWT ou metadados do cliente                                                 |
+| Autorização na UI     | `RequireAuth`, `RequireRole`, navegação filtrada por papel                             | Conveniência visual; a garantia real é a RLS                                                                               |
+| Variáveis de ambiente | Validadas com Zod na inicialização; chaves secretas são rejeitadas                     | Falha explícita em vez de tela em branco; evita vazar `service_role`                                                       |
+| Datas                 | `date-fns` + `@date-fns/tz`; datas de calendário como `YYYY-MM-DD`                     | Evita deslocamentos de fuso; regras de jornada noturna espelham o SQL                                                      |
+| Tema                  | Somente escuro; tokens CSS em `src/index.css` (`--success`, `--day-off`, `--special`…) | Identidade visual pedida; cores de domínio centralizadas                                                                   |
+| shadcn/ui             | Componentes versionados no repositório (`components.json` configurado)                 | O registro `ui.shadcn.com` estava inacessível no ambiente de criação; o CLI funciona normalmente para novos componentes    |
+| Lint/format           | oxlint + Prettier (com ordenação de classes Tailwind)                                  | Padrão do template Vite atual; rápido                                                                                      |
+| Gestão de contas      | Edge Function `admin-users` com lógica injetável e testada                             | `service_role` só no servidor; autorização revalidada no banco a cada chamada                                              |
+| Senha sem SMTP        | Criação com senha temporária + `must_change_password`                                  | O SMTP padrão do Supabase só envia para a equipe do projeto                                                                |
+| Links de email        | `token_hash` + `verifyOtp` em `/definir-senha`                                         | Compatível com PKCE; o token é removido da URL após o uso                                                                  |
+| Alertas da CLT        | Calculados no cliente, como avisos                                                     | Resposta imediata na grade; casos excepcionais (acordos) continuam possíveis                                               |
+| Copiar semana         | RPC com inserção linha a linha                                                         | Conflitos pontuais não impedem a cópia do restante e são reportados                                                        |
+| Rascunho × publicação | Tabelas separadas (`schedule_entries` × `published_schedule_entries`)                  | Funcionários nunca veem rascunhos; editar não altera o que já foi publicado                                                |
+| Importar planilha     | Leitura e pré-visualização no navegador; gravação pela RPC `import_schedule_entries`   | Validação dupla (cliente e banco), tudo ou nada, só no rascunho; o link do Google é baixado pela Edge Function (CORS/SSRF) |
 
 ## Papéis
 
@@ -143,11 +145,13 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 
 ## Testes
 
-- **Unitários/componentes** (`npm test`, 177 testes): datas/jornadas, máscaras, busca, gerador de
-  senha, schemas, tradução de erros, serviços, Edge Function (autenticação, autorização, validação,
-  rollback), regras da CLT, semanas, histórico, tabela, confirmação, formulários, editor de
-  lançamento, página de escalas, fluxos de senha, guards e tela de usuários.
-- **Edge Function** (`npm run functions:check`): `deno check` contra o SDK real.
-- **Banco** (`npm run test:db`, 118 verificações): RLS por papel, escalonamento de privilégio,
+- **Unitários/componentes** (`npm test`, 221 testes): datas/jornadas, máscaras, busca, gerador de
+  senha, schemas, tradução de erros, serviços, Edge Functions (autenticação, autorização, validação,
+  rollback, links aceitos/recusados, redirecionamentos, limite de tamanho), regras da CLT, semanas,
+  histórico, tabela, confirmação, formulários, editor de lançamento, página de escalas, fluxos de
+  senha, guards, tela de usuários e importação de planilhas (células, layouts, .xlsx real,
+  pré-visualização e diálogo completo).
+- **Edge Functions** (`npm run functions:check`): `deno check` contra o SDK real.
+- **Banco** (`npm run test:db`, 145 verificações): RLS por papel, escalonamento de privilégio,
   sobreposição de turnos, jornadas noturnas, auditoria, integridade dos cadastros, cópia, publicação
-  versionada e histórico. Roda na CI.
+  versionada, histórico e importação (permissões, modos, criação de semanas, rollback). Roda na CI.

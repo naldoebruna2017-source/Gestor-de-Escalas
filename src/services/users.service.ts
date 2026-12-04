@@ -1,8 +1,5 @@
-import { FunctionsHttpError } from '@supabase/supabase-js'
-
-import { AppError } from '@/lib/errors'
 import { getSupabase } from '@/lib/supabase'
-import { ensureAffected } from '@/services/service-utils'
+import { ensureAffected, invokeEdgeFunction } from '@/services/service-utils'
 import type { CreateUserFormOutput } from '@/schemas/user.schema'
 import type { Tables } from '@/types/database.types'
 import type { AppRole } from '@/types/domain'
@@ -44,24 +41,12 @@ export async function setUserActive(userId: string, isActive: boolean): Promise<
 // Edge Function admin-users (operações que exigem service_role no servidor)
 // ---------------------------------------------------------------------------
 
-async function invokeAdminUsers<T>(body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await getSupabase().functions.invoke<T>('admin-users', { body })
-  if (error) {
-    if (error instanceof FunctionsHttpError) {
-      let message = 'Não foi possível concluir a operação.'
-      let code: string | undefined
-      try {
-        const payload = (await error.context.json()) as { error?: string; code?: string }
-        message = payload.error ?? message
-        code = payload.code
-      } catch {
-        // Corpo não-JSON: mantém a mensagem padrão.
-      }
-      throw new AppError(message, code)
-    }
-    throw new AppError('Serviço de usuários indisponível. Verifique se a função foi publicada.')
-  }
-  return data as T
+function invokeAdminUsers<T>(body: Record<string, unknown>): Promise<T> {
+  return invokeEdgeFunction<T>(
+    'admin-users',
+    body,
+    'Serviço de usuários indisponível. Verifique se a função foi publicada.',
+  )
 }
 
 export function createUser(input: CreateUserFormOutput): Promise<{ userId: string; mode: string }> {

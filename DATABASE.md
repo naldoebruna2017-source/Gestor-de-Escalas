@@ -83,11 +83,12 @@ funcionários. A publicação substitui a cópia em `published_schedule_entries`
 
 ### Funções da escala (RPC)
 
-| Função                                              | Segurança                                      | Comportamento                                                                                                                                                                                                                                                                                         |
-| --------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `copy_schedule_period(origem, destino, substituir)` | `SECURITY INVOKER` (RLS e triggers se aplicam) | Copia os lançamentos deslocando as datas. Exige confirmação (`substituir`) se o destino tiver lançamentos. Cada linha é inserida isoladamente: funcionários desligados/arquivados e conflitos (ex.: turno noturno da semana anterior) são **ignorados e listados** com o motivo, sem abortar a cópia. |
-| `publish_schedule_period(periodo)`                  | `SECURITY DEFINER` + checagem `is_staff()`     | Bloqueia o período (`FOR UPDATE`), recusa escala vazia ou sem alterações, grava a nova versão, marca o período como publicado e notifica os funcionários com login ativo — inclusive quem foi **removido** da escala na nova versão (`schedule_published` na v1, `schedule_changed` nas seguintes).   |
-| `get_schedule_period_history(periodo, limite)`      | `SECURITY INVOKER` (RLS de `audit_logs`)       | Eventos de lançamentos e do período, com nome do autor e do funcionário. Funcionários recebem lista vazia.                                                                                                                                                                                            |
+| Função                                              | Segurança                                      | Comportamento                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `copy_schedule_period(origem, destino, substituir)` | `SECURITY INVOKER` (RLS e triggers se aplicam) | Copia os lançamentos deslocando as datas. Exige confirmação (`substituir`) se o destino tiver lançamentos. Cada linha é inserida isoladamente: funcionários desligados/arquivados e conflitos (ex.: turno noturno da semana anterior) são **ignorados e listados** com o motivo, sem abortar a cópia.                                                                                                                                                |
+| `publish_schedule_period(periodo)`                  | `SECURITY DEFINER` + checagem `is_staff()`     | Bloqueia o período (`FOR UPDATE`), recusa escala vazia ou sem alterações, grava a nova versão, marca o período como publicado e notifica os funcionários com login ativo — inclusive quem foi **removido** da escala na nova versão (`schedule_published` na v1, `schedule_changed` nas seguintes).                                                                                                                                                  |
+| `import_schedule_entries(linhas, modo)`             | `SECURITY INVOKER` + checagem `is_staff()`     | Importação de planilha (até 3000 linhas, JSON). Valida cada linha (funcionário ativo e não desligado na data, turno existente, horários), cria as semanas que faltarem (sem sobrepor existentes; semanas arquivadas são recusadas) e grava no **rascunho**. Modo `replace` substitui os lançamentos dos mesmos funcionário/dia; `fill` mantém os dias já lançados. **Tudo ou nada**: qualquer erro desfaz a importação e indica a linha da planilha. |
+| `get_schedule_period_history(periodo, limite)`      | `SECURITY INVOKER` (RLS de `audit_logs`)       | Eventos de lançamentos e do período, com nome do autor e do funcionário. Funcionários recebem lista vazia.                                                                                                                                                                                                                                                                                                                                           |
 
 Todas têm `EXECUTE` revogado de `anon`/`public` e concedido apenas a `authenticated`.
 
@@ -167,6 +168,11 @@ na Edge Function `admin-users` (`supabase/functions/admin-users`), que:
 
 A `service_role` existe apenas no ambiente da função; o frontend nunca a recebe.
 
+A Edge Function `sheet-download` (importação por link do Google Sheets) **não** usa a `service_role`:
+valida o token, lê o papel com a RLS do próprio chamador (admin/gerente ativo) e baixa apenas a
+exportação `.xlsx` montada a partir do identificador da planilha, seguindo redirecionamentos só para
+hosts do Google, com limite de 10 MB e tempo máximo. A gravação continua passando pela RPC acima.
+
 ### Atualizações bloqueadas pela RLS
 
 Um `UPDATE` filtrado pela RLS não gera erro no PostgreSQL — apenas afeta zero linhas. Todos os
@@ -199,5 +205,5 @@ escrita nem exclusão pela API.
 `npm run test:db` cria um cluster PostgreSQL temporário, carrega `tests/database/00_supabase_stub.sql`
 (roles `anon`/`authenticated`/`service_role`, `auth.users`, `auth.uid()` e os privilégios padrão do
 Supabase — **somente para teste**), aplica as migrations e o seed e executa, em ordem, os arquivos `tests/database/[1-9]*.sql`
-(segurança/integridade, cadastros, operações da escala e ausências — 118 verificações). Qualquer falha encerra com
+(segurança/integridade, cadastros, operações da escala e ausências e importação — 145 verificações). Qualquer falha encerra com
 código de erro (usado na CI).

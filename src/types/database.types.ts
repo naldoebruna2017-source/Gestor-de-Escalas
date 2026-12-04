@@ -765,6 +765,10 @@ export type Database = {
           table_name: string
         }[]
       }
+      import_schedule_entries: {
+        Args: { p_mode?: string; p_rows: Json }
+        Returns: Json
+      }
       publish_schedule_period: { Args: { p_period_id: string }; Returns: Json }
     }
     Enums: {

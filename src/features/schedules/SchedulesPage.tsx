@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  FileSpreadsheet,
   History,
   Loader2,
   Send,
@@ -21,6 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { EntryTypeLegend } from '@/features/dashboard/components/EntryTypeBadge'
 import { useApprovedAbsences } from '@/features/absences/queries'
 import { useEmployees } from '@/features/employees/queries'
+import { ImportScheduleDialog } from '@/features/schedule-import/ImportScheduleDialog'
 import { useBusinessSettings } from '@/features/settings/use-business-settings'
 import { CopyWeekDialog } from '@/features/schedules/CopyWeekDialog'
 import { EntryEditorDialog, type EditorTarget } from '@/features/schedules/EntryEditorDialog'
@@ -80,6 +82,7 @@ export default function SchedulesPage() {
   const [copyOpen, setCopyOpen] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [mobileDate, setMobileDate] = useState<string | null>(null)
 
   const currentPeriod = period.data ?? null
@@ -214,7 +217,11 @@ export default function SchedulesPage() {
             : 'Planejamento semanal'
         }
         actions={
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
+            <Button variant="outline" onClick={() => setImportOpen(true)} className="mr-1">
+              <FileSpreadsheet aria-hidden />
+              Importar planilha
+            </Button>
             <Button
               variant="outline"
               size="icon"
@@ -402,6 +409,15 @@ export default function SchedulesPage() {
           <HistorySheet period={currentPeriod} open={historyOpen} onOpenChange={setHistoryOpen} />
         </>
       )}
+
+      <ImportScheduleDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onGoToDate={(date) => {
+          setParams({ semana: date }, { replace: true })
+          setMobileDate(null)
+        }}
+      />
     </div>
   )
 }
