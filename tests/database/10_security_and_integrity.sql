@@ -251,9 +251,12 @@ select test.expect_error(
   $$insert into public.absences (employee_id, absence_type, start_date, end_date)
     values ('30000000-0000-4000-8000-000000000002', 'medical_leave', '2027-01-10', '2027-01-12')$$,
   '23P01', 'ausências ativas sobrepostas rejeitadas');
-select test.expect_error(
-  $$update public.absences set status = 'approved' where employee_id = '30000000-0000-4000-8000-000000000002'$$,
-  '23514', 'aprovação exige data de revisão');
+-- A revisão (autor e data) é registrada pelo banco ao aprovar (migration 007).
+update public.absences set status = 'approved' where employee_id = '30000000-0000-4000-8000-000000000002';
+select test.assert(
+  (select reviewed_at is not null and reviewed_by = '00000000-0000-4000-8000-000000000002'
+     from public.absences where employee_id = '30000000-0000-4000-8000-000000000002'),
+  'aprovação registra autor e data da revisão automaticamente');
 
 -- Notificação para o funcionário 1
 insert into public.notifications (recipient_id, type, title)
@@ -309,7 +312,11 @@ reset role;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000004","role":"authenticated"}', false);
 set role authenticated;
-select test.assert((select count(*) from public.notifications) = 0, 'notificação de outro usuário invisível');
+select test.assert(
+  (select count(*) filter (where recipient_id <> '00000000-0000-4000-8000-000000000004') = 0
+          and count(*) filter (where title = 'Escala publicada') = 0
+     from public.notifications),
+  'notificação de outro usuário invisível');
 select test.assert((select count(*) from public.absences) = 1, 'funcionário 2 vê as próprias ausências');
 reset role;
 

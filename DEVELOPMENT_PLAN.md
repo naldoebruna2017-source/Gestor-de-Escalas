@@ -47,12 +47,19 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 - [x] Histórico legível das alterações (quem, quando, antes → depois)
 - [x] 142 testes Vitest, 103 verificações de banco
 
-## Fase 4 — Ausências, "Minha escala" e dashboard real
+## Fase 4 — Ausências, Minha escala e dashboard real ✅ concluída
 
-- Ausências por intervalo, aprovação, cancelamento, anexo de atestado (Storage com RLS)
-- Reflexo de ausências aprovadas na grade
-- "Minha escala" para funcionários (escala publicada + notificações)
-- Dashboard com dados reais (remoção de `demo-data.ts`)
+- [x] Migration 007: revisão automática de ausências, notificação ao funcionário e bucket privado de
+      comprovantes com RLS (+15 verificações SQL; aplicada no Supabase)
+- [x] Folgas e ausências: registro por período, aprovar/recusar/cancelar, comprovante (PDF/imagem até
+      5 MB) aberto por URL assinada, filtros por situação, tipo e período
+- [x] Ausências aprovadas na grade da escala e alerta de trabalho lançado durante ausência
+- [x] Minha escala: semana publicada, totais (horas e noturnas), ausências; aviso quando a semana não
+      foi publicada ou o login não está vinculado
+- [x] Sino de notificações no cabeçalho (não lidas, marcar uma/todas como lidas, atualização a cada minuto)
+- [x] Dashboard com dados reais e pendências (escala não criada/publicada, alterações, ausências
+      pendentes); dados de demonstração removidos
+- [x] 163 testes Vitest, 118 verificações de banco
 
 ## Fase 5 — Relatórios e acabamento
 
@@ -62,7 +69,7 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 
 ## Pendências e riscos conhecidos
 
-- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 6 migrations, tipos gerados do
+- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 7 migrations, tipos gerados do
   banco real e Edge Function `admin-users` (respostas de autenticação verificadas). Falta validar
   convite/senha temporária com um administrador real.
 - **Templates de email e SMTP** precisam ser configurados no painel (ver README).
@@ -70,6 +77,9 @@ atualização da documentação e relatório. A fase seguinte só começa com au
   (revezamento) e regras de convenção coletiva não são avaliados.
 - **Descartar alterações do rascunho** (voltar à versão publicada) ainda não existe; pode ser feito
   manualmente ou adicionado como RPC.
+- **Solicitação de ausência pelo próprio funcionário** não existe: ausências são registradas pela
+  gestão. Pode ser adicionada com uma política de INSERT restrita a status `pending`.
+- **Notificações** são atualizadas a cada minuto (sem Realtime/push).
 - **Desativar um usuário** bloqueia todo acesso a dados (RLS), mas a sessão de Auth existente continua
   válida até expirar; a tela mostra "Conta indisponível". Banir no Auth pode ser adicionado à Edge
   Function se for necessário encerrar sessões imediatamente.

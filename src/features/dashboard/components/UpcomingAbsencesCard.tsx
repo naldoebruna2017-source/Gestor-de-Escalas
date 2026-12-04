@@ -1,6 +1,8 @@
-import { addDays } from 'date-fns'
+import { CalendarOff } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
-import { DemoBadge } from '@/components/common/DemoDataNotice'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Card,
   CardAction,
@@ -9,46 +11,60 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { ABSENCE_STATUS_META } from '@/features/absences/absence-labels'
 import { EntryTypeBadge } from '@/features/dashboard/components/EntryTypeBadge'
-import type { DemoAbsence } from '@/features/dashboard/demo-data'
-import { formatDate, parseIsoDate, todayInAppZone } from '@/utils/datetime'
+import type { AbsenceWithEmployee } from '@/services/absences.service'
+import { formatDate } from '@/utils/datetime'
 
-function dateFromOffset(offset: number): string {
-  const today = parseIsoDate(todayInAppZone()) ?? new Date()
-  return formatDate(addDays(today, offset))
-}
-
-export function UpcomingAbsencesCard({ absences }: { absences: DemoAbsence[] }) {
+export function UpcomingAbsencesCard({ absences }: { absences: AbsenceWithEmployee[] }) {
   return (
-    <Card className="gap-4">
+    <Card className="h-full gap-4">
       <CardHeader>
         <CardTitle>Próximas ausências</CardTitle>
-        <CardDescription>Próximos 30 dias</CardDescription>
+        <CardDescription>Em andamento e próximos 30 dias</CardDescription>
         <CardAction>
-          <DemoBadge />
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/ausencias">Ver todas</Link>
+          </Button>
         </CardAction>
       </CardHeader>
       <CardContent>
-        <ul className="space-y-3">
-          {absences.map((absence) => {
-            const start = dateFromOffset(absence.startOffset)
-            const end = dateFromOffset(absence.endOffset)
-            return (
-              <li
-                key={absence.id}
-                className="flex items-center justify-between gap-3 rounded-lg border bg-background/40 px-3 py-2.5"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{absence.employee}</p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {start === end ? start : `${start} a ${end}`}
-                  </p>
-                </div>
-                <EntryTypeBadge type={absence.type} />
-              </li>
-            )
-          })}
-        </ul>
+        {absences.length === 0 ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <CalendarOff className="size-4" aria-hidden />
+            Nenhuma ausência prevista.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {absences.map((absence) => {
+              const range =
+                absence.start_date === absence.end_date
+                  ? formatDate(absence.start_date)
+                  : `${formatDate(absence.start_date)} a ${formatDate(absence.end_date)}`
+              return (
+                <li
+                  key={absence.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border bg-background/40 px-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {absence.employee?.full_name ?? '—'}
+                    </p>
+                    <p className="text-xs text-muted-foreground tabular-nums">{range}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <EntryTypeBadge type={absence.absence_type} />
+                    {absence.status === 'pending' && (
+                      <Badge variant={ABSENCE_STATUS_META.pending.variant} className="text-[10px]">
+                        {ABSENCE_STATUS_META.pending.label}
+                      </Badge>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </CardContent>
     </Card>
   )

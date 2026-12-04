@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  absenceOn,
   buildJourneys,
+  evaluateAbsenceConflicts,
   evaluateSchedule,
   summarizeWeek,
   type RuleEntry,
@@ -227,5 +229,53 @@ describe('summarizeWeek', () => {
       nightMinutes: 240 + 60,
       workDays: 2,
     })
+  })
+})
+
+describe('evaluateAbsenceConflicts', () => {
+  const vacation = {
+    employeeId: 'e1',
+    absenceType: 'vacation' as const,
+    startDate: '2026-12-09',
+    endDate: '2026-12-20',
+  }
+
+  it('alerta trabalho durante ausência aprovada, uma vez por dia', () => {
+    const warnings = evaluateAbsenceConflicts(
+      [
+        work('2026-12-08', '10:00', '14:00', 0),
+        work('2026-12-09', '10:00', '14:00', 0),
+        work('2026-12-09', '18:00', '22:00', 0),
+      ],
+      [vacation],
+      WEEK,
+    )
+    expect(warnings).toEqual([
+      expect.objectContaining({
+        code: 'absence_conflict',
+        date: '2026-12-09',
+        message:
+          'Trabalho lançado em 09/12/2026 durante ausência aprovada (Férias, 09/12/2026 a 20/12/2026).',
+      }),
+    ])
+  })
+
+  it('ignora lançamentos que não são trabalho, outros funcionários e datas fora do período', () => {
+    expect(
+      evaluateAbsenceConflicts(
+        [
+          off('2026-12-10'),
+          work('2026-12-10', '10:00', '14:00', 0, 'e2'),
+          work('2026-12-21', '10:00', '14:00', 0),
+        ],
+        [vacation],
+        WEEK,
+      ),
+    ).toEqual([])
+  })
+
+  it('absenceOn encontra a ausência que cobre a data', () => {
+    expect(absenceOn([vacation], 'e1', '2026-12-20')).toBe(vacation)
+    expect(absenceOn([vacation], 'e1', '2026-12-21')).toBeUndefined()
   })
 })

@@ -12,7 +12,7 @@
  *
  * Todos os resultados são AVISOS: a decisão final é da gestão.
  */
-import type { ScheduleEntryType } from '@/types/domain'
+import type { AbsenceType, ScheduleEntryType } from '@/types/domain'
 import {
   formatDate,
   formatDuration,
@@ -20,6 +20,7 @@ import {
   shiftDurationMinutes,
   timeToMinutes,
 } from '@/utils/datetime'
+import { ENTRY_TYPE_META } from '@/utils/schedule'
 import { diffDaysIso } from '@/utils/week'
 
 export type RuleEntry = {
@@ -50,6 +51,7 @@ export type WarningCode =
   | 'long_split_break'
   | 'weekly_contract'
   | 'no_weekly_rest'
+  | 'absence_conflict'
 
 export type ScheduleWarning = {
   code: WarningCode
@@ -278,4 +280,57 @@ export function summarizeWeek(
     if (current) current.workDays = days.size
   }
   return summary
+}
+
+export type RuleAbsence = {
+  employeeId: string
+  absenceType: AbsenceType
+  startDate: string
+  endDate: string
+}
+
+/** Ausência aprovada que cobre a data, se houver. */
+export function absenceOn(
+  absences: RuleAbsence[],
+  employeeId: string,
+  date: string,
+): RuleAbsence | undefined {
+  return absences.find(
+    (absence) =>
+      absence.employeeId === employeeId && absence.startDate <= date && absence.endDate >= date,
+  )
+}
+
+/**
+ * Trabalho lançado em dia coberto por ausência APROVADA (férias, atestado…).
+ * Um aviso por funcionário/dia.
+ */
+export function evaluateAbsenceConflicts(
+  entries: RuleEntry[],
+  absences: RuleAbsence[],
+  periodDates: string[],
+): ScheduleWarning[] {
+  const inPeriod = new Set(periodDates)
+  const seen = new Set<string>()
+  const warnings: ScheduleWarning[] = []
+  for (const entry of entries) {
+    if (entry.entryType !== 'work' || !inPeriod.has(entry.workDate)) continue
+    const key = `${entry.employeeId}|${entry.workDate}`
+    if (seen.has(key)) continue
+    const absence = absenceOn(absences, entry.employeeId, entry.workDate)
+    if (!absence) continue
+    seen.add(key)
+    const range =
+      absence.startDate === absence.endDate
+        ? formatDate(absence.startDate)
+        : `${formatDate(absence.startDate)} a ${formatDate(absence.endDate)}`
+    warnings.push({
+      code: 'absence_conflict',
+      severity: 'warning',
+      employeeId: entry.employeeId,
+      date: entry.workDate,
+      message: `Trabalho lançado em ${formatDate(entry.workDate)} durante ausência aprovada (${ENTRY_TYPE_META[absence.absenceType].label}, ${range}).`,
+    })
+  }
+  return warnings
 }

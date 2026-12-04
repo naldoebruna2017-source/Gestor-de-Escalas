@@ -12,6 +12,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { usePersistentState } from '@/hooks/use-persistent-state'
 import { NAV_ITEMS } from '@/layouts/navigation'
 import { SidebarNav } from '@/layouts/SidebarNav'
@@ -99,9 +100,12 @@ export function AppLayout() {
             <Menu aria-hidden />
           </Button>
           <p className="truncate text-sm font-medium text-foreground">{sectionLabel}</p>
-          <div className="ml-auto text-right text-xs leading-tight text-muted-foreground tabular-nums">
-            <span className="hidden sm:inline">{capitalize(formatWeekday(today))}, </span>
-            {formatDate(today)}
+          <div className="ml-auto flex items-center gap-3">
+            <div className="text-right text-xs leading-tight text-muted-foreground tabular-nums">
+              <span className="hidden sm:inline">{capitalize(formatWeekday(today))}, </span>
+              {formatDate(today)}
+            </div>
+            <NotificationBell />
           </div>
         </header>
 

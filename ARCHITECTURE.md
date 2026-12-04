@@ -39,7 +39,10 @@ src/
     users/        Gestão de acessos (admin) via Edge Function
     settings/     Configurações em abas (estabelecimento, organização, usuários)
     schedules/    Escala semanal: grade, editor, copiar, publicar, histórico, alertas
-    absences/ reports/ my-schedule/   Módulos das próximas fases
+    absences/     Folgas e ausências: lista, formulário com comprovante, aprovação
+    my-schedule/  Escala publicada do funcionário
+    notifications/ Sino de notificações (cabeçalho)
+    reports/      Módulo da próxima fase
   hooks/          Hooks genéricos (media query, estado persistido de UI)
   lib/            Infra: validação de env, cliente Supabase, QueryClient, cn()
   services/       Acesso a dados (única camada que chama o Supabase)
@@ -78,6 +81,10 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
   (art. 66, incluindo o dia anterior ao período), limite diário (art. 59), intervalo mínimo (art. 71:
   15 min acima de 4h e 1h acima de 6h, de trabalho efetivo), intervalo fracionado acima de 2h, carga
   contratual semanal e descanso semanal (art. 67). São avisos: não bloqueiam a publicação.
+- **Dashboard** (`features/dashboard/dashboard-model.ts`): indicadores calculados por função pura a
+  partir das consultas já existentes (funcionários, período e lançamentos da semana, ausências).
+- **Ausência × escala:** ausências aprovadas aparecem na grade como marcador somente leitura e geram o
+  aviso `absence_conflict` quando há trabalho lançado no mesmo dia.
 - **Estado de diálogos:** conteúdo com estado próprio é montado a cada abertura (sem `setState` em
   efeitos), garantindo formulários limpos.
 
@@ -127,11 +134,11 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 
 ## Testes
 
-- **Unitários/componentes** (`npm test`, 142 testes): datas/jornadas, máscaras, busca, gerador de
+- **Unitários/componentes** (`npm test`, 163 testes): datas/jornadas, máscaras, busca, gerador de
   senha, schemas, tradução de erros, serviços, Edge Function (autenticação, autorização, validação,
   rollback), regras da CLT, semanas, histórico, tabela, confirmação, formulários, editor de
   lançamento, página de escalas, fluxos de senha, guards e tela de usuários.
 - **Edge Function** (`npm run functions:check`): `deno check` contra o SDK real.
-- **Banco** (`npm run test:db`, 103 verificações): RLS por papel, escalonamento de privilégio,
+- **Banco** (`npm run test:db`, 118 verificações): RLS por papel, escalonamento de privilégio,
   sobreposição de turnos, jornadas noturnas, auditoria, integridade dos cadastros, cópia, publicação
   versionada e histórico. Roda na CI.

@@ -11,6 +11,7 @@ aplicadas em ordem:
 | `20261204183914_registry_integrity.sql`  | Troca obrigatória de senha (`profiles.must_change_password`) e integridade entre funcionários, setores e cargos              |
 | `20261204183958_schedule_operations.sql` | Funções `copy_schedule_period`, `publish_schedule_period`, `get_schedule_period_history` e índice do histórico               |
 | `20261204184117_foreign_key_indexes.sql` | Índices das chaves estrangeiras de autoria (apontados pelo Performance Advisor)                                              |
+| `20261204191115_absences_workflow.sql`   | Revisão automática de ausências, notificação ao funcionário e bucket privado de comprovantes com RLS                         |
 
 Nunca edite uma migration já aplicada em produção: crie uma nova. Os nomes dos arquivos seguem as
 versões registradas no projeto Supabase (`supabase_migrations.schema_migrations`), para que
@@ -171,6 +172,19 @@ Um `UPDATE` filtrado pela RLS não gera erro no PostgreSQL — apenas afeta zero
 serviços do frontend pedem as linhas alteradas (`.select('id')`) e falham explicitamente quando nada
 foi alterado (`ensureAffected`), para nunca exibir um falso "salvo".
 
+## Ausências e comprovantes
+
+- `prepare_absence` registra **quem revisou e quando** ao aprovar/recusar (valores enviados pelo
+  cliente são ignorados); voltar para pendente limpa a revisão; cancelar preserva quem aprovou; editar
+  sem mudar o status não altera a revisão.
+- `notify_absence_status` notifica o funcionário (login ativo) quando a ausência é aprovada, recusada
+  ou cancelada (`absence_updated`). Pendências não geram notificação.
+- Comprovantes ficam no bucket **privado** `absence-documents` (até 5 MB; PDF, JPG, PNG, WEBP), no
+  caminho `<employee_id>/<absence_id>/<arquivo>` — garantido pela constraint
+  `absences_document_path_prefix`. Políticas em `storage.objects`: gestão lê, envia, substitui e
+  remove; o funcionário apenas **lê** arquivos da própria pasta. O app abre o arquivo por URL assinada
+  válida por 5 minutos.
+
 ## Auditoria
 
 `private.audit_row_change` grava em `audit_logs` toda inserção, alteração e exclusão em `profiles`,
@@ -184,5 +198,5 @@ escrita nem exclusão pela API.
 `npm run test:db` cria um cluster PostgreSQL temporário, carrega `tests/database/00_supabase_stub.sql`
 (roles `anon`/`authenticated`/`service_role`, `auth.users`, `auth.uid()` e os privilégios padrão do
 Supabase — **somente para teste**), aplica as migrations e o seed e executa, em ordem, os arquivos `tests/database/[1-9]*.sql`
-(segurança/integridade, cadastros e operações da escala — 103 verificações). Qualquer falha encerra com
+(segurança/integridade, cadastros, operações da escala e ausências — 118 verificações). Qualquer falha encerra com
 código de erro (usado na CI).

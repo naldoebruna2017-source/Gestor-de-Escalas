@@ -21,6 +21,23 @@ export const queryKeys = {
   users: {
     all: ['users'] as const,
   },
+  absences: {
+    all: ['absences'] as const,
+    list: (from: string, to: string) => ['absences', 'list', from, to] as const,
+    approvedInRange: (from: string, to: string) => ['absences', 'approved', from, to] as const,
+  },
+  notifications: {
+    all: ['notifications'] as const,
+  },
+  mySchedule: {
+    all: ['my-schedule'] as const,
+    employee: (userId: string | undefined) => ['my-schedule', 'employee', userId] as const,
+    week: (from: string, to: string) => ['my-schedule', 'week', from, to] as const,
+    absences: ['my-schedule', 'absences'] as const,
+  },
+  dashboard: {
+    all: ['dashboard'] as const,
+  },
   schedules: {
     all: ['schedules'] as const,
     periodContaining: (date: string) => ['schedules', 'period', date] as const,

@@ -1,11 +1,13 @@
 import { Plus } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { AbsenceMarker } from '@/features/schedules/AbsenceMarker'
 import { CellWarnings } from '@/features/schedules/CellWarnings'
 import { EntryChip } from '@/features/schedules/EntryChip'
 import type { CellTarget } from '@/features/schedules/ScheduleGrid'
 import type { ScheduleRow } from '@/features/schedules/schedule-view-model'
 import { cn } from '@/lib/utils'
+import type { AbsenceType } from '@/types/domain'
 import { formatWeekday } from '@/utils/datetime'
 import type { ScheduleWarning } from '@/utils/schedule-rules'
 import { formatDayMonth } from '@/utils/week'
@@ -19,6 +21,7 @@ type ScheduleDayViewProps = {
   readOnly: boolean
   templateCodes: Map<string, string | null>
   warningsByCell: Map<string, ScheduleWarning[]>
+  absenceByCell: Map<string, AbsenceType>
   onSelect: (target: CellTarget) => void
 }
 
@@ -32,6 +35,7 @@ export function ScheduleDayView({
   readOnly,
   templateCodes,
   warningsByCell,
+  absenceByCell,
   onSelect,
 }: ScheduleDayViewProps) {
   return (
@@ -89,6 +93,13 @@ export function ScheduleDayView({
                   </p>
                   <CellWarnings warnings={warningsByCell.get(`${employee.id}|${selectedDate}`)} />
                 </div>
+                {absenceByCell.has(`${employee.id}|${selectedDate}`) && (
+                  <div className="w-44">
+                    <AbsenceMarker
+                      type={absenceByCell.get(`${employee.id}|${selectedDate}`) as AbsenceType}
+                    />
+                  </div>
+                )}
                 {entries.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
                     {entries.map((entry) => (
@@ -109,7 +120,7 @@ export function ScheduleDayView({
                       </div>
                     ))}
                   </div>
-                ) : (
+                ) : absenceByCell.has(`${employee.id}|${selectedDate}`) ? null : (
                   <p className="text-xs text-muted-foreground">Sem lançamento</p>
                 )}
               </div>

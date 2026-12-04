@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EntryTypeLegend } from '@/features/dashboard/components/EntryTypeBadge'
+import { useApprovedAbsences } from '@/features/absences/queries'
 import { useEmployees } from '@/features/employees/queries'
 import { useBusinessSettings } from '@/features/settings/use-business-settings'
 import { CopyWeekDialog } from '@/features/schedules/CopyWeekDialog'
@@ -41,7 +42,12 @@ import {
 import { WarningsPanel } from '@/features/schedules/WarningsPanel'
 import { useShiftTemplates } from '@/features/shifts/queries'
 import { formatDateTime, parseIsoDate, todayInAppZone } from '@/utils/datetime'
-import { evaluateSchedule, summarizeWeek } from '@/utils/schedule-rules'
+import {
+  evaluateAbsenceConflicts,
+  evaluateSchedule,
+  summarizeWeek,
+  type RuleAbsence,
+} from '@/utils/schedule-rules'
 import { addDaysIso, datesBetween, formatWeekRange, weekStartFor } from '@/utils/week'
 
 export default function SchedulesPage() {
@@ -67,6 +73,7 @@ export default function SchedulesPage() {
   const previousPeriod = usePeriodContaining(rangeStart ? addDaysIso(rangeStart, -1) : null)
   const employees = useEmployees(true)
   const templates = useShiftTemplates(true)
+  const approvedAbsences = useApprovedAbsences(rangeStart, rangeEnd)
   const createPeriod = useCreatePeriod()
 
   const [editor, setEditor] = useState<EditorTarget | null>(null)
@@ -93,24 +100,55 @@ export default function SchedulesPage() {
     ? { start: settings.data.night_period_start, end: settings.data.night_period_end }
     : undefined
 
+  const ruleAbsences = useMemo<RuleAbsence[]>(
+    () =>
+      (approvedAbsences.data ?? [])
+        // O serviço já filtra no servidor; a checagem aqui é defesa em profundidade.
+        .filter((absence) => absence.status === 'approved')
+        .map((absence) => ({
+          employeeId: absence.employee_id,
+          absenceType: absence.absence_type,
+          startDate: absence.start_date,
+          endDate: absence.end_date,
+        })),
+    [approvedAbsences.data],
+  )
+
+  // Ausência aprovada por "funcionário|data" (marcadores na grade).
+  const absenceByCell = useMemo(() => {
+    const map = new Map<string, RuleAbsence['absenceType']>()
+    for (const absence of ruleAbsences) {
+      for (const date of dates) {
+        if (absence.startDate <= date && absence.endDate >= date) {
+          map.set(`${absence.employeeId}|${date}`, absence.absenceType)
+        }
+      }
+    }
+    return map
+  }, [ruleAbsences, dates])
+
   const warnings = useMemo(() => {
     if (!settings.data || !currentPeriod) return []
     const ruleEntries = toRuleEntries(entries.data ?? [])
-    return evaluateSchedule(
-      ruleEntries,
-      rows.map((row) => ({
-        id: row.employee.id,
-        contractWeeklyMinutes: row.employee.contract_weekly_minutes,
-      })),
-      dates,
-      {
-        maxDailyMinutes: settings.data.max_daily_work_minutes,
-        minRestMinutes: settings.data.min_rest_between_shifts_minutes,
-        breakRequiredAfterMinutes: settings.data.break_required_after_minutes,
-        minBreakMinutes: settings.data.min_break_minutes,
-      },
-    )
-  }, [settings.data, currentPeriod, entries.data, rows, dates])
+    const absenceWarnings = evaluateAbsenceConflicts(ruleEntries, ruleAbsences, dates)
+    return [
+      ...absenceWarnings,
+      ...evaluateSchedule(
+        ruleEntries,
+        rows.map((row) => ({
+          id: row.employee.id,
+          contractWeeklyMinutes: row.employee.contract_weekly_minutes,
+        })),
+        dates,
+        {
+          maxDailyMinutes: settings.data.max_daily_work_minutes,
+          minRestMinutes: settings.data.min_rest_between_shifts_minutes,
+          breakRequiredAfterMinutes: settings.data.break_required_after_minutes,
+          minBreakMinutes: settings.data.min_break_minutes,
+        },
+      ),
+    ].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
+  }, [settings.data, currentPeriod, entries.data, rows, dates, ruleAbsences])
 
   const { byCell, byEmployee } = useMemo(() => indexWarnings(warnings), [warnings])
   const summaries = useMemo(
@@ -312,6 +350,7 @@ export default function SchedulesPage() {
                   templateCodes={templateCodes}
                   summaries={summaries}
                   warningsByCell={byCell}
+                  absenceByCell={absenceByCell}
                   warningsByEmployee={byEmployee}
                   onSelect={openEditor}
                 />
@@ -326,6 +365,7 @@ export default function SchedulesPage() {
                   readOnly={readOnly}
                   templateCodes={templateCodes}
                   warningsByCell={byCell}
+                  absenceByCell={absenceByCell}
                   onSelect={openEditor}
                 />
               </div>

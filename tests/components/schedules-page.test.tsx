@@ -23,6 +23,10 @@ vi.mock('@/services/schedules.service', () => ({
   createPeriod: (...args: unknown[]) => createPeriod(...args),
   publishPeriod: (...args: unknown[]) => publishPeriod(...args),
 }))
+const listApprovedAbsences = vi.fn()
+vi.mock('@/services/absences.service', () => ({
+  listApprovedAbsences: (...args: unknown[]) => listApprovedAbsences(...args),
+}))
 vi.mock('@/services/business-settings.service', () => ({
   fetchBusinessSettings: vi.fn().mockResolvedValue(settingsFixture),
 }))
@@ -58,6 +62,7 @@ function renderPage(route = '/escalas?semana=2026-12-09') {
 
 describe('SchedulesPage', () => {
   beforeEach(() => {
+    listApprovedAbsences.mockImplementation(async () => [])
     findPeriodContaining.mockImplementation(async () => null)
     listEntriesInRange.mockImplementation(async () => [])
   })
@@ -169,5 +174,51 @@ describe('SchedulesPage', () => {
       within(table).getByRole('button', { name: /Editar lançamento de Ana Lima/ }),
     ).toBeDisabled()
     expect(screen.queryByRole('button', { name: /Publicar/ })).not.toBeInTheDocument()
+  })
+
+  it('mostra ausência aprovada na grade e alerta trabalho lançado durante ela', async () => {
+    findPeriodContaining.mockImplementation(async (date: string) =>
+      date === '2026-12-07' ? periodFixture() : null,
+    )
+    listEntriesInRange.mockImplementation(async () => [
+      entryFixture({
+        id: 'a',
+        employee_id: 'e2',
+        work_date: '2026-12-10',
+        start_time: '10:00:00',
+        end_time: '14:00:00',
+        break_minutes: 0,
+        is_overnight: false,
+      }),
+    ])
+    listApprovedAbsences.mockImplementation(async () => [
+      {
+        id: 'v',
+        employee_id: 'e2',
+        absence_type: 'vacation',
+        start_date: '2026-12-09',
+        end_date: '2026-12-20',
+        status: 'approved',
+      },
+    ])
+    renderPage()
+
+    const table = await screen.findByRole('table', { name: /Escala semanal/ })
+    const brunoRow = within(table)
+      .getByRole('rowheader', { name: 'Bruno Reis' })
+      .closest('tr') as HTMLElement
+    expect(
+      await within(brunoRow).findAllByRole('img', { name: 'Ausência aprovada: Férias' }),
+    ).toHaveLength(5)
+    expect(listApprovedAbsences).toHaveBeenCalledWith('2026-12-07', '2026-12-13')
+    expect(
+      screen.queryByRole('img', { name: 'Ausência aprovada: Atestado' }),
+    ).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver detalhes' }))
+    expect(
+      screen.getByText(
+        /Trabalho lançado em 10\/12\/2026 durante ausência aprovada \(Férias, 09\/12\/2026 a 20\/12\/2026\)/,
+      ),
+    ).toBeInTheDocument()
   })
 })

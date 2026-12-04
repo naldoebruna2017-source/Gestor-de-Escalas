@@ -1,10 +1,12 @@
 import { Plus } from 'lucide-react'
 
+import { AbsenceMarker } from '@/features/schedules/AbsenceMarker'
 import { CellWarnings } from '@/features/schedules/CellWarnings'
 import { EntryChip } from '@/features/schedules/EntryChip'
 import type { ScheduleRow } from '@/features/schedules/schedule-view-model'
 import { cn } from '@/lib/utils'
 import type { ScheduleEntry } from '@/services/schedules.service'
+import type { AbsenceType } from '@/types/domain'
 import { formatDuration, formatWeekday } from '@/utils/datetime'
 import type { EmployeeWeekSummary, ScheduleWarning } from '@/utils/schedule-rules'
 import { formatDayMonth } from '@/utils/week'
@@ -20,6 +22,8 @@ type ScheduleGridProps = {
   summaries: Map<string, EmployeeWeekSummary>
   warningsByCell: Map<string, ScheduleWarning[]>
   warningsByEmployee: Map<string, ScheduleWarning[]>
+  /** Ausências aprovadas por "funcionário|data". */
+  absenceByCell: Map<string, AbsenceType>
   onSelect: (target: CellTarget) => void
 }
 
@@ -70,6 +74,7 @@ export function ScheduleGrid({
   summaries,
   warningsByCell,
   warningsByEmployee,
+  absenceByCell,
   onSelect,
 }: ScheduleGridProps) {
   return (
@@ -162,6 +167,11 @@ export function ScheduleGrid({
                       )}
                     >
                       <div className="flex h-full flex-col gap-1">
+                        {absenceByCell.has(`${employee.id}|${date}`) && (
+                          <AbsenceMarker
+                            type={absenceByCell.get(`${employee.id}|${date}`) as AbsenceType}
+                          />
+                        )}
                         {entries.map((entry) => (
                           <EntryChip
                             key={entry.id}

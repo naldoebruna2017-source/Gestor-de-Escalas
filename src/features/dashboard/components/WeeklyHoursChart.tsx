@@ -1,8 +1,8 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import type { DemoDailyHours } from '@/features/dashboard/demo-data'
+import type { DailyHours } from '@/features/dashboard/dashboard-model'
 
-type TooltipPayload = { payload?: DemoDailyHours }
+type TooltipPayload = { payload?: DailyHours }
 
 function ChartTooltip({ active, payload }: { active?: boolean; payload?: TooltipPayload[] }) {
   const item = payload?.[0]?.payload
@@ -19,7 +19,7 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
 }
 
 /** Horas planejadas por dia da semana (série única: sem legenda, o título a identifica). */
-export function WeeklyHoursChart({ data }: { data: DemoDailyHours[] }) {
+export function WeeklyHoursChart({ data }: { data: DailyHours[] }) {
   return (
     <figure className="w-full">
       <div className="h-64 w-full sm:h-72">

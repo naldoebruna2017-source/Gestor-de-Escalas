@@ -4,7 +4,7 @@ Sistema web para gerenciar as escalas de trabalho de um bar: funcionários, turn
 com rascunho e publicação independentes e histórico completo de alterações. Substitui a planilha
 Google Sheets usada hoje.
 
-> **Status:** Fase 3 (escalas) concluída. Banco e Edge Function publicados no projeto Supabase
+> **Status:** Fase 4 (ausências, Minha escala e dashboard real) concluída. Banco e Edge Function publicados no projeto Supabase
 > `gestor-escalas` (São Paulo). Veja [DEVELOPMENT_PLAN.md](./DEVELOPMENT_PLAN.md).
 
 ## Stack
@@ -114,12 +114,14 @@ recusa chaves secretas na inicialização.
 
 ## Funcionalidades disponíveis
 
-| Módulo                              | Situação                                                                                                                                                                                                                                                              |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Autenticação                        | Login, "Esqueci minha senha", convite por email, senha temporária com troca obrigatória, alterar senha                                                                                                                                                                |
-| Funcionários                        | Cadastro completo, busca sem acentos, filtros, arquivar/restaurar, vínculo com login                                                                                                                                                                                  |
-| Turnos                              | Modelos com duração bruta/líquida, horas noturnas, virada da meia-noite, horário especial                                                                                                                                                                             |
-| Configurações                       | Estabelecimento e limites da CLT (admin), setores e cargos, usuários e papéis (admin)                                                                                                                                                                                 |
-| Escalas                             | Grade semanal funcionário × dia (lista por dia no celular), modelos de turno, jornadas noturnas e fracionadas, "aplicar também em" outros dias, copiar semana anterior, rascunho × publicação versionada com notificação, alertas da CLT, totais semanais e histórico |
-| Dashboard                           | Layout com **dados de demonstração** identificados (dados reais na Fase 4)                                                                                                                                                                                            |
-| Ausências, Minha escala, Relatórios | Planejados (Fases 4 e 5)                                                                                                                                                                                                                                              |
+| Módulo             | Situação                                                                                                                                                                                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Autenticação       | Login, "Esqueci minha senha", convite por email, senha temporária com troca obrigatória, alterar senha                                                                                                                                                                |
+| Funcionários       | Cadastro completo, busca sem acentos, filtros, arquivar/restaurar, vínculo com login                                                                                                                                                                                  |
+| Turnos             | Modelos com duração bruta/líquida, horas noturnas, virada da meia-noite, horário especial                                                                                                                                                                             |
+| Configurações      | Estabelecimento e limites da CLT (admin), setores e cargos, usuários e papéis (admin)                                                                                                                                                                                 |
+| Escalas            | Grade semanal funcionário × dia (lista por dia no celular), modelos de turno, jornadas noturnas e fracionadas, "aplicar também em" outros dias, copiar semana anterior, rascunho × publicação versionada com notificação, alertas da CLT, totais semanais e histórico |
+| Folgas e ausências | Registro por período, aprovação/recusa/cancelamento (revisão registrada pelo banco), comprovante em PDF/imagem (Storage privado), filtros, reflexo na grade da escala e notificação ao funcionário                                                                    |
+| Minha escala       | Escala publicada da semana para o funcionário, totais, ausências e notificações (sino no cabeçalho)                                                                                                                                                                   |
+| Dashboard          | Indicadores reais: ativos, escalados e ausentes hoje, horas da semana × contrato, horas por dia, escala de hoje, próximas ausências e pendências                                                                                                                      |
+| Relatórios         | Planejado (Fase 5)                                                                                                                                                                                                                                                    |
