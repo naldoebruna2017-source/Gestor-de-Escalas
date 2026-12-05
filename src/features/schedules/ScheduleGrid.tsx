@@ -26,6 +26,8 @@ type ScheduleGridProps = {
   /** Ausências aprovadas por "funcionário|data". */
   absenceByCell: Map<string, AbsenceType>
   onSelect: (target: CellTarget) => void
+  /** Abre a escala individual da semana do funcionário. */
+  onOpenEmployee: (employeeId: string) => void
 }
 
 export function EmployeeTotals({
@@ -77,6 +79,7 @@ export function ScheduleGrid({
   warningsByEmployee,
   absenceByCell,
   onSelect,
+  onOpenEmployee,
 }: ScheduleGridProps) {
   return (
     <div className="overflow-x-auto rounded-lg border">
@@ -147,9 +150,14 @@ export function ScheduleGrid({
                       style={{ backgroundColor: employee.color ?? 'transparent' }}
                     />
                     <div className="min-w-0">
-                      <p className="truncate font-medium" title={employee.full_name}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenEmployee(employee.id)}
+                        title={`Ver a escala da semana de ${employee.full_name}`}
+                        className="block max-w-full cursor-pointer truncate rounded-sm text-left font-medium underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      >
                         {employee.full_name}
-                      </p>
+                      </button>
                       <p className="truncate text-xs text-muted-foreground">
                         {[employeeNickname(employee), employee.position?.name]
                           .filter(Boolean)

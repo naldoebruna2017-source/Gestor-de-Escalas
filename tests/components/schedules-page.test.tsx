@@ -138,6 +138,72 @@ describe('SchedulesPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('abre a escala individual da semana ao clicar no nome, sem permitir edição', async () => {
+    findPeriodContaining.mockImplementation(async (date: string) =>
+      date === '2026-12-07' ? periodFixture() : null,
+    )
+    listEntriesInRange.mockImplementation(async () => [
+      entryFixture({ id: 'a', employee_id: 'e1', work_date: '2026-12-07', notes: 'Abertura' }),
+      entryFixture({
+        id: 'b',
+        employee_id: 'e1',
+        work_date: '2026-12-08',
+        start_time: '10:00:00',
+        end_time: '17:00:00',
+        is_overnight: false,
+        break_minutes: 30,
+      }),
+      entryFixture({
+        id: 'c',
+        employee_id: 'e1',
+        work_date: '2026-12-09',
+        entry_type: 'bonus_day_off',
+        start_time: null,
+        end_time: null,
+        break_minutes: 0,
+        is_overnight: null,
+      }),
+      entryFixture({ id: 'd', employee_id: 'e2', work_date: '2026-12-07' }),
+    ])
+    const user = userEvent.setup()
+    renderPage()
+
+    const table = await screen.findByRole('table', { name: /Escala semanal/ })
+    const cellsBefore = within(table).getAllByRole('cell').length
+    await user.click(
+      within(within(table).getByRole('rowheader', { name: 'Ana Lima' })).getByRole('button', {
+        name: 'Ana Lima',
+      }),
+    )
+
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getByRole('heading', { name: 'Ana Lima' })).toBeInTheDocument()
+    expect(within(sheet).getByText(/Semana de 07\/12\/2026 – 13\/12\/2026/)).toBeInTheDocument()
+    expect(within(sheet).getByText(/Rascunho/)).toBeInTheDocument()
+    // 7h (18:00–02:00 − 1h) + 6h30 (10:00–17:00 − 30min); 2 dias de trabalho; 1 Day Off.
+    const totals = within(sheet).getByLabelText('Totais da semana')
+    expect(totals).toHaveTextContent('13h30')
+    expect(totals).toHaveTextContent('Dias de trabalho2')
+    expect(totals).toHaveTextContent('Folgas/ausências1')
+    const days = within(sheet).getByRole('list', { name: 'Dias da semana' })
+    expect(within(days).getAllByRole('listitem')).toHaveLength(7)
+    expect(within(days).getByText('18:00–02:00')).toBeInTheDocument()
+    expect(within(days).getByText('Obs.: Abertura')).toBeInTheDocument()
+    expect(within(days).getByText('Day Off')).toBeInTheDocument()
+    expect(within(days).getAllByText('Sem lançamento')).toHaveLength(4)
+    expect(within(days).getByText(/Descanso de 8h entre as jornadas/)).toBeInTheDocument()
+    // Somente leitura: nenhum botão de edição dentro da visualização individual.
+    expect(
+      within(sheet).queryByRole('button', { name: /Editar|Adicionar/ }),
+    ).not.toBeInTheDocument()
+    // Outros funcionários não aparecem.
+    expect(within(sheet).queryByText('Bruno Reis')).not.toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(within(table).getAllByRole('cell')).toHaveLength(cellsBefore)
+  })
+
   it('publica com resumo de alertas e funcionários notificados', async () => {
     findPeriodContaining.mockImplementation(async (date: string) =>
       date === '2026-12-07' ? periodFixture() : null,

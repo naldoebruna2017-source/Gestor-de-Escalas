@@ -24,6 +24,8 @@ type ScheduleDayViewProps = {
   warningsByCell: Map<string, ScheduleWarning[]>
   absenceByCell: Map<string, AbsenceType>
   onSelect: (target: CellTarget) => void
+  /** Abre a escala individual da semana do funcionário. */
+  onOpenEmployee: (employeeId: string) => void
 }
 
 /** Visão por dia para smartphones. */
@@ -38,6 +40,7 @@ export function ScheduleDayView({
   warningsByCell,
   absenceByCell,
   onSelect,
+  onOpenEmployee,
 }: ScheduleDayViewProps) {
   return (
     <div className="space-y-3">
@@ -91,7 +94,14 @@ export function ScheduleDayView({
                     style={{ backgroundColor: employee.color ?? 'transparent' }}
                   />
                   <p className="min-w-0 truncate text-sm font-medium">
-                    {employee.full_name}
+                    <button
+                      type="button"
+                      onClick={() => onOpenEmployee(employee.id)}
+                      aria-label={`Ver a escala da semana de ${employee.full_name}`}
+                      className="cursor-pointer rounded-sm text-left underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      {employee.full_name}
+                    </button>
                     {nickname && (
                       <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                         {nickname}

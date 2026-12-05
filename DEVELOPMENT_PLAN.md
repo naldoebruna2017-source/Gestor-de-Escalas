@@ -105,6 +105,13 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 - [x] Campos do lançamento compartilhados com o editor individual (`EntryFields`)
 - [x] 227 testes Vitest, 152 verificações de banco
 
+## Escala individual ✅ concluída
+
+- [x] Clicar no nome do funcionário (grade ou lista do celular) abre a escala da semana dele, dia a
+      dia: horários, horas líquidas, intervalo, modelo, observações, Day Off/folgas, ausências
+      aprovadas, alertas da CLT e totais — somente leitura, sem alterar a escala geral
+- [x] 228 testes Vitest, 152 verificações de banco
+
 ## Próximos passos sugeridos
 
 - Testes E2E (Playwright) contra um projeto Supabase de homologação.

@@ -27,6 +27,7 @@ import { ImportScheduleDialog } from '@/features/schedule-import/ImportScheduleD
 import { useBusinessSettings } from '@/features/settings/use-business-settings'
 import { BulkEntryDialog } from '@/features/schedules/BulkEntryDialog'
 import { CopyWeekDialog } from '@/features/schedules/CopyWeekDialog'
+import { EmployeeWeekSheet } from '@/features/schedules/EmployeeWeekSheet'
 import { EntryEditorDialog, type EditorTarget } from '@/features/schedules/EntryEditorDialog'
 import { HistorySheet } from '@/features/schedules/HistorySheet'
 import { PeriodStatusBadge } from '@/features/schedules/PeriodStatusBadge'
@@ -86,6 +87,7 @@ export default function SchedulesPage() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
+  const [viewEmployeeId, setViewEmployeeId] = useState<string | null>(null)
   const [mobileDate, setMobileDate] = useState<string | null>(null)
 
   const currentPeriod = period.data ?? null
@@ -172,6 +174,11 @@ export default function SchedulesPage() {
     () => new Map((templates.data ?? []).map((template) => [template.id, template.code])),
     [templates.data],
   )
+  const templateNames = useMemo(
+    () => new Map((templates.data ?? []).map((template) => [template.id, template.name])),
+    [templates.data],
+  )
+  const viewedRow = rows.find((row) => row.employee.id === viewEmployeeId) ?? null
   const employeeNames = useMemo(
     () => new Map((employees.data ?? []).map((employee) => [employee.id, employee.full_name])),
     [employees.data],
@@ -369,6 +376,7 @@ export default function SchedulesPage() {
                   absenceByCell={absenceByCell}
                   warningsByEmployee={byEmployee}
                   onSelect={openEditor}
+                  onOpenEmployee={setViewEmployeeId}
                 />
               </div>
               <div className="md:hidden">
@@ -383,6 +391,7 @@ export default function SchedulesPage() {
                   warningsByCell={byCell}
                   absenceByCell={absenceByCell}
                   onSelect={openEditor}
+                  onOpenEmployee={setViewEmployeeId}
                 />
               </div>
             </>
@@ -397,6 +406,17 @@ export default function SchedulesPage() {
             templates={templates.data ?? []}
             nightPeriod={nightPeriod}
             onClose={() => setEditor(null)}
+          />
+          <EmployeeWeekSheet
+            row={viewedRow}
+            period={currentPeriod}
+            dates={dates}
+            today={today}
+            summary={viewedRow ? summaries.get(viewedRow.employee.id) : undefined}
+            warnings={viewedRow ? (byEmployee.get(viewedRow.employee.id) ?? []) : []}
+            absenceByCell={absenceByCell}
+            templateNames={templateNames}
+            onClose={() => setViewEmployeeId(null)}
           />
           <BulkEntryDialog
             open={bulkOpen}
