@@ -471,7 +471,7 @@
     // },
   },
 
-  // admin-users e sheet-download validam o token no próprio código
+  // admin-users, sheet-download e push-dispatch validam o token no próprio código
   // (auth.getUser + papel conferido no banco). verify_jwt desligado permite o preflight CORS e é
   // compatível com as chaves de assinatura assimétricas do Supabase Auth.
   "functions": {
@@ -479,6 +479,9 @@
       "verify_jwt": false,
     },
     "sheet-download": {
+      "verify_jwt": false,
+    },
+    "push-dispatch": {
       "verify_jwt": false,
     },
   },

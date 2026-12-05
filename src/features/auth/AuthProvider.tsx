@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { Session } from '@supabase/supabase-js'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { unsubscribeThisDevice } from '@/lib/push'
 import { getSupabase } from '@/lib/supabase'
+import { unregisterPushSubscription } from '@/services/push.service'
 import * as authService from '@/services/auth.service'
 import { AuthContext, type AuthContextValue, type AuthStatus } from '@/features/auth/auth-context'
 import { queryKeys } from '@/lib/query-keys'
@@ -51,6 +53,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
+    // Este aparelho deixa de receber avisos da conta que está saindo.
+    try {
+      const endpoint = await unsubscribeThisDevice()
+      if (endpoint) await unregisterPushSubscription(endpoint)
+    } catch {
+      // Não impede a saída; a inscrição órfã é removida no próximo envio.
+    }
     await authService.signOut()
   }, [])
 

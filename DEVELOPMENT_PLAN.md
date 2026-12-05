@@ -120,16 +120,29 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 - [x] Seleção de funcionários compartilhada com o diálogo de lançamento em massa (`EmployeePicker`)
 - [x] 230 testes Vitest, 152 verificações de banco
 
+## Alertas de notificação (som, tempo real e push no celular) ✅ concluído
+
+- [x] Sino atualiza na hora (Supabase Realtime, com a RLS valendo) e toca um alerta curto com aviso na
+      tela quando chega notificação nova (som liberado após o primeiro toque na página)
+- [x] Migration 012: `push_subscriptions` (escrita só por RPC; cada usuário vê/remove os próprios),
+      `notifications.push_sent_at` e publicação Realtime de `notifications`
+- [x] App instalável (manifest, ícones, service worker só de push — sem cache) e botão "Ativar
+      notificações neste aparelho" no sino; orientação para iPhone (Tela de Início, iOS 16.4+)
+- [x] Edge Function `push-dispatch` (somente gestão; reserva atômica, sem envio em dobro; remove
+      aparelhos desinscritos), chamada após publicar escala e após registrar/responder ausências
+- [x] Ao sair, o aparelho deixa de receber os avisos daquela conta
+- [x] 246 testes Vitest, 164 verificações de banco
+
 ## Próximos passos sugeridos
 
 - Testes E2E (Playwright) contra um projeto Supabase de homologação.
 - Feriados nacionais/municipais e regras de convenção coletiva nos alertas e relatórios.
-- Solicitação de ausência pelo funcionário e notificações em tempo real.
+- Solicitação de ausência pelo funcionário.
 
 ## Pendências e riscos conhecidos
 
-- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 11 migrations, tipos gerados do
-  banco real e Edge Functions `admin-users` e `sheet-download` (respostas de autenticação verificadas). Falta validar
+- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 12 migrations, tipos gerados do
+  banco real e Edge Functions `admin-users`, `sheet-download` e `push-dispatch` (respostas de autenticação verificadas). Falta validar
   convite/senha temporária com um administrador real.
 - **Templates de email e SMTP** precisam ser configurados no painel (ver README).
 - **Alertas da CLT** cobrem as regras mais comuns; feriados, escala 12×36, trabalho aos domingos
@@ -138,7 +151,8 @@ atualização da documentação e relatório. A fase seguinte só começa com au
   manualmente ou adicionado como RPC.
 - **Solicitação de ausência pelo próprio funcionário** não existe: ausências são registradas pela
   gestão. Pode ser adicionada com uma política de INSERT restrita a status `pending`.
-- **Notificações** são atualizadas a cada minuto (sem Realtime/push).
+- **Push no celular** exige que o funcionário tenha login e ative o aviso no próprio aparelho; no
+  iPhone, só com o app adicionado à Tela de Início (iOS 16.4+).
 - **Desativar um usuário** bloqueia todo acesso a dados (RLS), mas a sessão de Auth existente continua
   válida até expirar; a tela mostra "Conta indisponível". Banir no Auth pode ser adicionado à Edge
   Function se for necessário encerrar sessões imediatamente.

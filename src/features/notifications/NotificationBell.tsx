@@ -2,6 +2,9 @@ import { Bell, CalendarCheck, CalendarOff, CheckCheck, Info } from 'lucide-react
 
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useAuth } from '@/features/auth/use-auth'
+import { useNewNotificationAlert, useNotificationsRealtime } from '@/features/notifications/alerts'
+import { PushToggle } from '@/features/notifications/PushToggle'
 import { useMarkNotificationsRead, useNotifications } from '@/features/notifications/queries'
 import { cn } from '@/lib/utils'
 import type { AppNotification } from '@/services/notifications.service'
@@ -18,7 +21,10 @@ function NotificationIcon({ type }: { type: AppNotification['type'] }) {
 }
 
 export function NotificationBell() {
+  const { user } = useAuth()
   const notifications = useNotifications()
+  useNotificationsRealtime(user?.id)
+  useNewNotificationAlert(notifications.data)
   const markRead = useMarkNotificationsRead()
   const items = notifications.data ?? []
   const unread = items.filter((item) => !item.read_at)
@@ -99,6 +105,9 @@ export function NotificationBell() {
             ))}
           </ul>
         )}
+        <div className="border-t px-4 py-3">
+          <PushToggle />
+        </div>
       </PopoverContent>
     </Popover>
   )

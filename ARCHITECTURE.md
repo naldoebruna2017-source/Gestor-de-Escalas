@@ -41,7 +41,7 @@ src/
     schedules/    Escala semanal: grade, editor, copiar, publicar, histórico, alertas
     absences/     Folgas e ausências: lista, formulário com comprovante, aprovação
     my-schedule/  Escala publicada do funcionário
-    notifications/ Sino de notificações (cabeçalho)
+    notifications/ Sino de notificações (cabeçalho): tempo real, som/aviso e ativação do push
     reports/      Relatórios por período (tabela, gráfico, CSV, impressão)
     schedule-import/ Importação de planilhas: leitura (.xlsx/.csv), layouts grade/lista, associação, pré-visualização
   hooks/          Hooks genéricos (media query, estado persistido de UI)
@@ -52,7 +52,7 @@ src/
   utils/          Funções puras: datas/horários (fuso, jornadas noturnas), metadados da escala
 supabase/
   config.jsonc    Configuração do Supabase CLI (ambiente local)
-  functions/      Edge Functions (Deno): admin-users e sheet-download — handler.ts (lógica testável) + index.ts (runtime)
+  functions/      Edge Functions (Deno): admin-users, sheet-download e push-dispatch — handler.ts (lógica testável) + index.ts (runtime)
   templates/      Templates de email do Auth (convite e recuperação)
   migrations/     Migrations SQL versionadas (fonte da verdade do schema)
   seed.sql        Seed local — sem dados fictícios
@@ -145,13 +145,13 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 
 ## Testes
 
-- **Unitários/componentes** (`npm test`, 230 testes): datas/jornadas, máscaras, busca, gerador de
+- **Unitários/componentes** (`npm test`, 246 testes): datas/jornadas, máscaras, busca, gerador de
   senha, schemas, tradução de erros, serviços, Edge Functions (autenticação, autorização, validação,
   rollback, links aceitos/recusados, redirecionamentos, limite de tamanho), regras da CLT, semanas,
   histórico, tabela, confirmação, formulários, editor de lançamento, página de escalas, fluxos de
   senha, guards, tela de usuários e importação de planilhas (células, layouts, .xlsx real,
   pré-visualização e diálogo completo).
 - **Edge Functions** (`npm run functions:check`): `deno check` contra o SDK real.
-- **Banco** (`npm run test:db`, 152 verificações): RLS por papel, escalonamento de privilégio,
+- **Banco** (`npm run test:db`, 164 verificações): RLS por papel, escalonamento de privilégio,
   sobreposição de turnos, jornadas noturnas, auditoria, integridade dos cadastros, cópia, publicação
   versionada, histórico e importação (permissões, modos, criação de semanas, rollback). Roda na CI.

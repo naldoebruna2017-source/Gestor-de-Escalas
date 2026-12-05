@@ -82,6 +82,13 @@ recusa chaves secretas na inicialização.
    O mesmo comando publica a `sheet-download` (importação por link do Google Sheets). Ela **não**
    usa a `service_role`: lê o papel do chamador com o próprio token dele e só baixa planilhas do
    Google (o endereço é montado a partir do identificador da planilha, nunca o recebido).
+   E publica a `push-dispatch` (notificações no celular), que precisa das chaves VAPID:
+   ```bash
+   npx web-push generate-vapid-keys
+   npx supabase secrets set VAPID_PUBLIC_KEY=<pública> VAPID_PRIVATE_KEY=<privada> \
+     VAPID_SUBJECT=https://<seu-app>.vercel.app
+   ```
+   A chave **pública** também vai para o frontend em `VITE_VAPID_PUBLIC_KEY`; a privada nunca.
 6. **Templates de email** (Authentication → Emails): substitua o corpo de _Invite user_ e
    _Reset password_ pelo conteúdo de `supabase/templates/invite.html` e `recovery.html`. Eles levam a
    `/definir-senha?token_hash=…`, fluxo compatível com o login PKCE do app.
@@ -95,7 +102,7 @@ recusa chaves secretas na inicialização.
 1. Importe o repositório do GitHub na Vercel (o framework Vite é detectado; `vercel.json` já define
    build, rewrites de SPA e cabeçalhos de segurança).
 2. Em _Settings → Environment Variables_ defina `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`
-   para _Production_ e _Preview_.
+   para _Production_ e _Preview_ (e, para o push no celular, `VITE_VAPID_PUBLIC_KEY`).
 3. Atualize a `Site URL` do Supabase Auth com o domínio da Vercel.
 
 **Produção atual:** <https://gestor-de-escalas-five.vercel.app> — projeto `gestor-de-escalas` na Vercel,
@@ -115,7 +122,7 @@ ligado à branch `main` (cada push na `main` publica em produção; outras branc
 | `npm run db:types`         | Regenera `src/types/database.types.ts` a partir do projeto vinculado                 |
 | `npm run db:push`          | Aplica migrations pendentes no projeto vinculado                                     |
 | `npm run functions:check`  | Verifica os tipos das Edge Functions com Deno                                        |
-| `npm run functions:deploy` | Publica as Edge Functions `admin-users` e `sheet-download` no projeto vinculado      |
+| `npm run functions:deploy` | Publica as Edge Functions `admin-users`, `sheet-download` e `push-dispatch`          |
 
 ## Documentação
 

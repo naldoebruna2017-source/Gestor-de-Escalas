@@ -308,6 +308,7 @@ export type Database = {
           created_at: string
           data: NonNullable<Json>
           id: string
+          push_sent_at: string | null
           read_at: string | null
           recipient_id: string
           title: string
@@ -319,6 +320,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           id?: string
+          push_sent_at?: string | null
           read_at?: string | null
           recipient_id: string
           title: string
@@ -329,6 +331,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           id?: string
+          push_sent_at?: string | null
           read_at?: string | null
           recipient_id?: string
           title?: string
@@ -506,6 +509,48 @@ export type Database = {
             columns: ["shift_template_id"]
             isOneToOne: false
             referencedRelation: "shift_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_seen_at: string
+          p256dh: string
+          profile_id: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_seen_at?: string
+          p256dh: string
+          profile_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_seen_at?: string
+          p256dh?: string
+          profile_id?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -770,6 +815,19 @@ export type Database = {
         Returns: Json
       }
       publish_schedule_period: { Args: { p_period_id: string }; Returns: Json }
+      register_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_p256dh: string
+          p_user_agent?: string
+        }
+        Returns: undefined
+      }
+      unregister_push_subscription: {
+        Args: { p_endpoint: string }
+        Returns: undefined
+      }
     }
     Enums: {
       absence_status: "pending" | "approved" | "rejected" | "cancelled"

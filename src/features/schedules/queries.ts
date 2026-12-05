@@ -20,6 +20,7 @@ import {
   type ImportMode,
   type ImportPayloadItem,
 } from '@/services/schedule-import.service'
+import { dispatchPush } from '@/services/push.service'
 import { formatWeekRange } from '@/utils/week'
 
 const ALL = [queryKeys.schedules.all]
@@ -120,7 +121,11 @@ export function useCopyPeriod() {
 
 export function usePublishPeriod() {
   return useAppMutation({
-    mutationFn: (periodId: string) => publishPeriod(periodId),
+    mutationFn: async (periodId: string) => {
+      const result = await publishPeriod(periodId)
+      dispatchPush()
+      return result
+    },
     successMessage: (_id, result) =>
       `Versão ${result.version} publicada. ${result.notified} funcionário(s) notificado(s).`,
     invalidate: ALL,

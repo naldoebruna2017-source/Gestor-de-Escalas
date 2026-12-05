@@ -11,6 +11,7 @@ import {
   setAbsenceStatus,
   updateAbsence,
 } from '@/services/absences.service'
+import { dispatchPush } from '@/services/push.service'
 import type { Tables, TablesInsert, TablesUpdate } from '@/types/database.types'
 import type { AbsenceStatus } from '@/types/domain'
 
@@ -56,6 +57,7 @@ export function useSaveAbsence() {
       } else {
         target = await createAbsence(row as TablesInsert<'absences'>)
       }
+      dispatchPush()
       // Falha no comprovante não desfaz a ausência já gravada: é informada à parte.
       if (file) {
         try {
@@ -80,8 +82,11 @@ export function useSetAbsenceStatus() {
     pending: 'Ausência reaberta.',
   }
   return useAppMutation({
-    mutationFn: ({ id, status }: { id: string; status: AbsenceStatus }) =>
-      setAbsenceStatus(id, status),
+    mutationFn: async ({ id, status }: { id: string; status: AbsenceStatus }) => {
+      const result = await setAbsenceStatus(id, status)
+      dispatchPush()
+      return result
+    },
     successMessage: ({ status }) => messages[status],
     invalidate: KEYS,
   })

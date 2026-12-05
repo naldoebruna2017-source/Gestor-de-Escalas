@@ -43,11 +43,22 @@ const envSchema = z.object({
     .trim()
     .min(20, { message: 'VITE_SUPABASE_PUBLISHABLE_KEY parece inválida.' })
     .refine((value) => !isSecretKey(value), { message: SECRET_KEY_MESSAGE }),
+  /** Chave PÚBLICA VAPID (notificações push). Opcional: sem ela o push fica desativado. */
+  VITE_VAPID_PUBLIC_KEY: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9_-]{80,100}$/, {
+      message: 'VITE_VAPID_PUBLIC_KEY inválida (chave pública VAPID em base64url).',
+    })
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
 })
 
 export type AppEnv = {
   supabaseUrl: string
   supabasePublishableKey: string
+  /** Chave pública VAPID; ausente = push desativado. */
+  vapidPublicKey?: string
 }
 
 export type EnvResult = { ok: true; env: AppEnv } | { ok: false; issues: string[] }
@@ -62,6 +73,7 @@ export function parseEnv(source: Record<string, unknown>): EnvResult {
     env: {
       supabaseUrl: result.data.VITE_SUPABASE_URL.replace(/\/+$/, ''),
       supabasePublishableKey: result.data.VITE_SUPABASE_PUBLISHABLE_KEY,
+      vapidPublicKey: result.data.VITE_VAPID_PUBLIC_KEY,
     },
   }
 }

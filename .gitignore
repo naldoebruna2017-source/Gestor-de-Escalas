@@ -35,3 +35,6 @@ pnpm-debug.log*
 *.suo
 *.sw?
 *.bundle
+
+# Chaves VAPID geradas localmente (nunca versionar)
+.vapid-local/
