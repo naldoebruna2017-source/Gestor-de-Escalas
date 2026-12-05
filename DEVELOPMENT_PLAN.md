@@ -112,6 +112,14 @@ atualização da documentação e relatório. A fase seguinte só começa com au
       aprovadas, alertas da CLT e totais — somente leitura, sem alterar a escala geral
 - [x] 228 testes Vitest, 152 verificações de banco
 
+## Lançar em massa no lançamento individual ✅ concluído
+
+- [x] No "Novo lançamento", abaixo de "Modelo de turno": "Lançar em massa" abre a seleção de outros
+      funcionários (setor, busca, todos) que recebem o mesmo lançamento, combinável com "Aplicar
+      também em" outros dias; gravação única (tudo ou nada)
+- [x] Seleção de funcionários compartilhada com o diálogo de lançamento em massa (`EmployeePicker`)
+- [x] 230 testes Vitest, 152 verificações de banco
+
 ## Próximos passos sugeridos
 
 - Testes E2E (Playwright) contra um projeto Supabase de homologação.

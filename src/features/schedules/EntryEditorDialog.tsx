@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, Trash2 } from 'lucide-react'
+import { Loader2, Trash2, UsersRound } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
+import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { FormRootError } from '@/components/common/FormRootError'
@@ -15,6 +16,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
+import { buildBulkPayload } from '@/features/schedules/bulk-entries'
+import { EmployeePicker } from '@/features/schedules/EmployeePicker'
 import { EntryFields } from '@/features/schedules/EntryFields'
 import { useCreateEntries, useDeleteEntry, useUpdateEntry } from '@/features/schedules/queries'
 import { toUserMessage } from '@/lib/errors'
@@ -44,6 +47,8 @@ type EntryEditorDialogProps = {
   templates: ShiftTemplateWithDepartment[]
   /** Período noturno configurado (prévia de horas noturnas). */
   nightPeriod?: { start: string; end: string }
+  /** Funcionários da escala, para lançar o mesmo horário em outros (lançamento em massa). */
+  employees?: EmployeeWithRelations[]
   onClose: () => void
 }
 
@@ -96,6 +101,7 @@ function EntryEditorContent({
   dates,
   templates,
   nightPeriod,
+  employees = [],
   onClose,
 }: Omit<EntryEditorDialogProps, 'target'> & { target: EditorTarget }) {
   const { employee, date, entry } = target
@@ -104,6 +110,11 @@ function EntryEditorContent({
   const updateEntry = useUpdateEntry()
   const deleteEntry = useDeleteEntry()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [otherEmployeeIds, setOtherEmployeeIds] = useState<Set<string>>(new Set())
+  const otherEmployees = employees.filter(
+    (item) => item.id !== employee.id && otherEmployeeIds.has(item.id),
+  )
 
   const form = useForm<ScheduleEntryFormInput, unknown, ScheduleEntryFormOutput>({
     resolver: zodResolver(scheduleEntrySchema),
@@ -123,6 +134,14 @@ function EntryEditorContent({
       ),
     [templates, employee.department_id, entry?.shift_template_id],
   )
+  // Lançando para outros funcionários (setores diversos): todos os modelos ativos.
+  const offeredTemplates = useMemo(
+    () =>
+      otherEmployees.length > 0
+        ? templates.filter((template) => template.is_active && !template.deleted_at)
+        : availableTemplates,
+    [otherEmployees.length, templates, availableTemplates],
+  )
 
   function toggleRepeat(day: string) {
     const current = form.getValues('repeatDates')
@@ -139,14 +158,30 @@ function EntryEditorContent({
         await updateEntry.mutateAsync({ id: entry.id, patch: fields })
       } else {
         const targetDates = [date, ...values.repeatDates.filter((day) => day !== date)]
+        // Funcionário do lançamento + os marcados em "Lançar em massa"; dias fora do
+        // contrato de cada um ficam de fora (o banco também os recusaria).
+        const { items, outsideContract } = buildBulkPayload(
+          [employee, ...otherEmployees],
+          targetDates,
+          fields,
+        )
+        if (items.length === 0) {
+          form.setError('root', { message: 'Os dias escolhidos estão fora do contrato.' })
+          return
+        }
         await createEntries.mutateAsync(
-          targetDates.map((workDate) => ({
+          items.map((item) => ({
             period_id: period.id,
-            employee_id: employee.id,
-            work_date: workDate,
+            employee_id: item.employee_id,
+            work_date: item.work_date,
             ...fields,
           })),
         )
+        if (outsideContract.length > 0) {
+          toast.warning(
+            `${outsideContract.length} dia(s) fora do contrato (antes da admissão ou após o desligamento) não foram lançados.`,
+          )
+        }
       }
       onClose()
     } catch (error) {
@@ -169,7 +204,45 @@ function EntryEditorContent({
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <EntryFields form={form} templates={availableTemplates} nightPeriod={nightPeriod} />
+          <EntryFields
+            form={form}
+            templates={offeredTemplates}
+            nightPeriod={nightPeriod}
+            afterTemplate={
+              !isEdit && employees.length > 1 ? (
+                <div className="space-y-3 rounded-lg border border-dashed p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">Lançar em massa</p>
+                      <p className="text-xs text-muted-foreground">
+                        {otherEmployees.length > 0
+                          ? `Também para ${otherEmployees.length} outro(s) funcionário(s).`
+                          : 'Lance o mesmo horário para outros funcionários.'}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-expanded={bulkOpen}
+                      onClick={() => setBulkOpen((open) => !open)}
+                    >
+                      <UsersRound aria-hidden />
+                      {bulkOpen ? 'Ocultar' : 'Lançar em massa'}
+                    </Button>
+                  </div>
+                  {bulkOpen && (
+                    <EmployeePicker
+                      label="Outros funcionários"
+                      employees={employees.filter((item) => item.id !== employee.id)}
+                      selected={otherEmployeeIds}
+                      onChange={setOtherEmployeeIds}
+                    />
+                  )}
+                </div>
+              ) : undefined
+            }
+          />
 
           {!isEdit && otherDates.length > 0 && (
             <div className="space-y-2">
@@ -230,9 +303,11 @@ function EntryEditorContent({
                 {submitting && <Loader2 className="animate-spin" aria-hidden />}
                 {isEdit
                   ? 'Salvar'
-                  : repeatDates.length > 0
-                    ? `Adicionar em ${repeatDates.length + 1} dias`
-                    : 'Adicionar'}
+                  : otherEmployees.length > 0
+                    ? `Adicionar ${(otherEmployees.length + 1) * (repeatDates.length + 1)} lançamentos`
+                    : repeatDates.length > 0
+                      ? `Adicionar em ${repeatDates.length + 1} dias`
+                      : 'Adicionar'}
               </Button>
             </div>
           </DialogFooter>

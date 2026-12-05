@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Moon } from 'lucide-react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 
@@ -40,13 +41,15 @@ type EntryFieldsProps = {
   templates: ShiftTemplateWithDepartment[]
   /** Período noturno configurado (prévia de horas noturnas). */
   nightPeriod?: { start: string; end: string }
+  /** Conteúdo exibido logo abaixo do modelo de turno (ou do tipo, fora de "Trabalho"). */
+  afterTemplate?: ReactNode
 }
 
 /**
  * Campos de um lançamento (tipo, turno, horários, intervalo, especial e
  * observações). Usado pelo editor individual e pelo lançamento em massa.
  */
-export function EntryFields({ form, templates, nightPeriod }: EntryFieldsProps) {
+export function EntryFields({ form, templates, nightPeriod, afterTemplate }: EntryFieldsProps) {
   const [entryType, startTime, endTime, breakMinutes] = useWatch({
     control: form.control,
     name: ['entryType', 'startTime', 'endTime', 'breakMinutes'],
@@ -105,6 +108,8 @@ export function EntryFields({ form, templates, nightPeriod }: EntryFieldsProps) 
         )}
       />
 
+      {!isWork && afterTemplate}
+
       {isWork && (
         <>
           <FormField
@@ -133,6 +138,8 @@ export function EntryFields({ form, templates, nightPeriod }: EntryFieldsProps) 
               </FormItem>
             )}
           />
+
+          {afterTemplate}
 
           <div className="grid grid-cols-3 gap-3">
             {(['startTime', 'endTime'] as const).map((name) => (

@@ -145,7 +145,7 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 
 ## Testes
 
-- **Unitários/componentes** (`npm test`, 228 testes): datas/jornadas, máscaras, busca, gerador de
+- **Unitários/componentes** (`npm test`, 230 testes): datas/jornadas, máscaras, busca, gerador de
   senha, schemas, tradução de erros, serviços, Edge Functions (autenticação, autorização, validação,
   rollback, links aceitos/recusados, redirecionamentos, limite de tamanho), regras da CLT, semanas,
   histórico, tabela, confirmação, formulários, editor de lançamento, página de escalas, fluxos de

@@ -405,6 +405,7 @@ export default function SchedulesPage() {
             dates={dates}
             templates={templates.data ?? []}
             nightPeriod={nightPeriod}
+            employees={rows.map((row) => row.employee)}
             onClose={() => setEditor(null)}
           />
           <EmployeeWeekSheet

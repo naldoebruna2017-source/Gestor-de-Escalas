@@ -15,7 +15,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -26,6 +25,7 @@ import {
 } from '@/components/ui/select'
 import { MAX_IMPORT_ROWS } from '@/features/schedule-import/layouts'
 import { buildBulkPayload } from '@/features/schedules/bulk-entries'
+import { EmployeePicker } from '@/features/schedules/EmployeePicker'
 import { EntryFields } from '@/features/schedules/EntryFields'
 import { useBulkEntries } from '@/features/schedules/queries'
 import { toUserMessage } from '@/lib/errors'
@@ -40,7 +40,6 @@ import type { EmployeeWithRelations } from '@/services/employees.service'
 import type { ImportMode } from '@/services/schedule-import.service'
 import type { ShiftTemplateWithDepartment } from '@/services/shift-templates.service'
 import { formatDate, formatWeekday } from '@/utils/datetime'
-import { compareText, matchesSearch } from '@/utils/text'
 import { formatDayMonth, formatWeekRange } from '@/utils/week'
 
 type BulkEntryDialogProps = {
@@ -80,8 +79,6 @@ const DEFAULTS: ScheduleEntryFormInput = {
   repeatDates: [],
 }
 
-const NO_DEPARTMENT = 'Sem setor'
-
 function BulkEntryContent({
   employees,
   dates,
@@ -93,7 +90,6 @@ function BulkEntryContent({
   const [selectedEmployees, setSelectedEmployees] = useState<Set<string>>(new Set())
   const [selectedDates, setSelectedDates] = useState<Set<string>>(new Set())
   const [mode, setMode] = useState<ImportMode>('fill')
-  const [search, setSearch] = useState('')
 
   const form = useForm<ScheduleEntryFormInput, unknown, ScheduleEntryFormOutput>({
     resolver: zodResolver(scheduleEntrySchema),
@@ -105,29 +101,6 @@ function BulkEntryContent({
     () => templates.filter((template) => template.is_active && !template.deleted_at),
     [templates],
   )
-
-  const groups = useMemo(() => {
-    const map = new Map<string, EmployeeWithRelations[]>()
-    for (const employee of employees) {
-      const name = employee.department?.name ?? NO_DEPARTMENT
-      map.set(name, [...(map.get(name) ?? []), employee])
-    }
-    return [...map.entries()].sort(([a], [b]) =>
-      a === NO_DEPARTMENT ? 1 : b === NO_DEPARTMENT ? -1 : compareText(a, b),
-    )
-  }, [employees])
-
-  const visibleGroups = groups
-    .map(
-      ([name, members]) =>
-        [
-          name,
-          members.filter((employee) =>
-            matchesSearch(search, [employee.full_name, employee.display_name, name]),
-          ),
-        ] as const,
-    )
-    .filter(([, members]) => members.length > 0)
 
   function toggle<T>(set: Set<T>, values: T[], on: boolean): Set<T> {
     const next = new Set(set)
@@ -176,10 +149,6 @@ function BulkEntryContent({
   }
 
   const submitting = form.formState.isSubmitting
-  const allVisibleIds = visibleGroups.flatMap(([, members]) => members.map((item) => item.id))
-  const allVisibleSelected =
-    allVisibleIds.length > 0 && allVisibleIds.every((id) => selectedEmployees.has(id))
-
   return (
     <>
       <DialogHeader>
@@ -194,87 +163,12 @@ function BulkEntryContent({
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <section className="space-y-2" aria-labelledby="bulk-employees">
-            <div className="flex items-center justify-between gap-2">
-              <p id="bulk-employees" className="text-sm font-medium">
-                Funcionários{' '}
-                <span className="font-normal text-muted-foreground">
-                  ({selectedEmployees.size} de {employees.length})
-                </span>
-              </p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  setSelectedEmployees(
-                    toggle(selectedEmployees, allVisibleIds, !allVisibleSelected),
-                  )
-                }
-              >
-                {allVisibleSelected ? 'Desmarcar todos' : 'Marcar todos'}
-              </Button>
-            </div>
-            <Input
-              type="search"
-              placeholder="Buscar funcionário ou setor"
-              aria-label="Buscar funcionário"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <div className="max-h-60 overflow-y-auto rounded-md border">
-              {visibleGroups.length === 0 ? (
-                <p className="p-3 text-sm text-muted-foreground">Nenhum funcionário encontrado.</p>
-              ) : (
-                visibleGroups.map(([name, members]) => {
-                  const ids = members.map((item) => item.id)
-                  const groupSelected = ids.every((id) => selectedEmployees.has(id))
-                  return (
-                    <div key={name} className="border-b last:border-b-0">
-                      <label className="flex cursor-pointer items-center gap-2 bg-background/60 px-3 py-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-primary"
-                          checked={groupSelected}
-                          onChange={(event) =>
-                            setSelectedEmployees(
-                              toggle(selectedEmployees, ids, event.target.checked),
-                            )
-                          }
-                          aria-label={`Marcar setor ${name}`}
-                        />
-                        {name}
-                      </label>
-                      <ul className="grid sm:grid-cols-2">
-                        {members.map((employee) => (
-                          <li key={employee.id}>
-                            <label className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-accent/40">
-                              <input
-                                type="checkbox"
-                                className="size-4 shrink-0 accent-primary"
-                                checked={selectedEmployees.has(employee.id)}
-                                onChange={(event) =>
-                                  setSelectedEmployees(
-                                    toggle(selectedEmployees, [employee.id], event.target.checked),
-                                  )
-                                }
-                              />
-                              <span className="truncate">{employee.full_name}</span>
-                              {employee.position?.name && (
-                                <span className="truncate text-xs text-muted-foreground">
-                                  {employee.position.name}
-                                </span>
-                              )}
-                            </label>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )
-                })
-              )}
-            </div>
-          </section>
+          <EmployeePicker
+            label="Funcionários"
+            employees={employees}
+            selected={selectedEmployees}
+            onChange={setSelectedEmployees}
+          />
 
           <section className="space-y-2" aria-labelledby="bulk-days">
             <div className="flex items-center justify-between gap-2">

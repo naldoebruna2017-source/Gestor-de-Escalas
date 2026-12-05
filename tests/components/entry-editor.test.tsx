@@ -112,6 +112,82 @@ describe('EntryEditorDialog', () => {
     ])
   })
 
+  it('lança em massa para outros funcionários a partir do novo lançamento', async () => {
+    createEntries.mockResolvedValue(undefined)
+    const others = [
+      employee,
+      employeeFixture('e2', 'Bruno Reis'),
+      employeeFixture('e3', 'Carla Dias', { termination_date: '2026-12-07' }),
+    ]
+    const onClose = vi.fn()
+    renderWithProviders(
+      <EntryEditorDialog
+        target={{ employee, date: '2026-12-07' }}
+        period={periodFixture()}
+        dates={DATES}
+        templates={[templateFixture]}
+        employees={others}
+        onClose={onClose}
+      />,
+    )
+
+    // Fica logo abaixo do modelo de turno.
+    const template = screen.getByRole('combobox', { name: 'Modelo de turno' })
+    const toggleBulk = screen.getByRole('button', { name: 'Lançar em massa' })
+    expect(
+      template.compareDocumentPosition(toggleBulk) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.queryByRole('checkbox', { name: /Bruno Reis/ })).not.toBeInTheDocument()
+
+    await userEvent.click(toggleBulk)
+    // O próprio funcionário não aparece na lista de "outros".
+    expect(screen.queryByRole('checkbox', { name: /Ana Lima/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: /Bruno Reis/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Carla Dias/ }))
+
+    await userEvent.type(screen.getByLabelText('Início'), '2120')
+    await userEvent.type(screen.getByLabelText('Término'), '0620')
+    const repeat = screen.getByRole('group', { name: 'Repetir em outros dias' })
+    await userEvent.click(within(repeat).getByRole('button', { name: /ter 08\/12/ }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar 6 lançamentos' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    const rows = createEntries.mock.calls.at(-1)?.[0] as Array<Record<string, unknown>>
+    // Carla foi desligada em 07/12: o dia 08/12 fica de fora.
+    expect(rows.map((row) => `${String(row.employee_id)} ${String(row.work_date)}`)).toEqual([
+      'e1 2026-12-07',
+      'e1 2026-12-08',
+      'e2 2026-12-07',
+      'e2 2026-12-08',
+      'e3 2026-12-07',
+    ])
+    expect(rows[2]).toMatchObject({
+      period_id: periodFixture().id,
+      entry_type: 'work',
+      start_time: '21:20',
+      end_time: '06:20',
+    })
+  })
+
+  it('não oferece lançamento em massa ao editar um lançamento existente', async () => {
+    renderWithProviders(
+      <EntryEditorDialog
+        target={{
+          employee,
+          date: '2026-12-07',
+          entry: entryFixture({ id: 'x', employee_id: 'e1', work_date: '2026-12-07' }),
+        }}
+        period={periodFixture()}
+        dates={DATES}
+        templates={[templateFixture]}
+        employees={[employee, employeeFixture('e2', 'Bruno Reis')]}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(await screen.findByText('Editar lançamento')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lançar em massa' })).not.toBeInTheDocument()
+  })
+
   it('mostra conflito de horário retornado pelo banco', async () => {
     createEntries.mockImplementation(() =>
       Promise.reject({
