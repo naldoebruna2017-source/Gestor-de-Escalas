@@ -14,8 +14,12 @@ import webpush from 'npm:web-push@3.6.7'
 
 import { createPushDispatchHandler, type CallerProfile } from './handler.ts'
 
+/** Lê a variável sem espaços, quebras de linha ou aspas que vêm ao colar no painel. */
 function requireEnv(name: string): string {
-  const value = Deno.env.get(name)
+  const value = (Deno.env.get(name) ?? '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim()
   if (!value) throw new Error(`Variável de ambiente ausente: ${name}`)
   return value
 }
@@ -40,11 +44,25 @@ const admin = createClient(requireEnv('SUPABASE_URL'), adminKey(), {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
 })
 
-webpush.setVapidDetails(
-  requireEnv('VAPID_SUBJECT'),
-  requireEnv('VAPID_PUBLIC_KEY'),
-  requireEnv('VAPID_PRIVATE_KEY'),
-)
+// Configurado na primeira chamada autorizada: um secret ausente/inválido não
+// derruba a função (CORS e 401/403 continuam respondendo) e aparece no log.
+let vapidReady = false
+function ensureVapid(): void {
+  if (vapidReady) return
+  webpush.setVapidDetails(
+    requireEnv('VAPID_SUBJECT'),
+    requireEnv('VAPID_PUBLIC_KEY'),
+    requireEnv('VAPID_PRIVATE_KEY'),
+  )
+  vapidReady = true
+}
+
+// Confere a configuração ao iniciar (só registra no log; não interrompe a função).
+try {
+  ensureVapid()
+} catch (error) {
+  console.error('[push-dispatch] configuração VAPID inválida:', (error as Error).message)
+}
 
 const allowedOrigins = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
   .split(',')
@@ -68,6 +86,8 @@ Deno.serve(
       },
 
       async claimPending(since) {
+        // Valida as chaves VAPID antes de reservar: se faltarem, nada é marcado como enviado.
+        ensureVapid()
         // UPDATE … WHERE push_sent_at IS NULL: reserva atômica (sem envio em dobro).
         const { data, error } = await admin
           .from('notifications')
