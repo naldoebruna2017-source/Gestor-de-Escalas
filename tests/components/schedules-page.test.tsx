@@ -45,7 +45,7 @@ vi.mock('@/services/employees.service', () => ({
         is_active: true,
       },
     }),
-    employeeFixture('e2', 'Bruno Reis', { contract_weekly_minutes: 1200 }),
+    employeeFixture('e2', 'Bruno Reis', { contract_weekly_minutes: 1200, display_name: 'Noite' }),
   ]),
 }))
 
@@ -114,6 +114,11 @@ describe('SchedulesPage', () => {
         name: /Editar lançamento de Ana Lima: Trabalho, 18:00–02:00/,
       }),
     ).toBeInTheDocument()
+    // O nome completo é sempre exibido; o apelido ("Noite") aparece como complemento.
+    const brunoRow = within(table)
+      .getByRole('rowheader', { name: /Bruno Reis/ })
+      .closest('tr') as HTMLElement
+    expect(within(brunoRow).getByText('Noite')).toBeInTheDocument()
     // 7h (18:00–02:00 − 1h) + 6h30 (10:00–17:00 − 30min)
     expect(within(anaRow).getByText('13h30')).toBeInTheDocument()
 

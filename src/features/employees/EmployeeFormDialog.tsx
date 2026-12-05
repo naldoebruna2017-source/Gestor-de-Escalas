@@ -159,10 +159,11 @@ export function EmployeeFormDialog({ open, onOpenChange, employee }: Props) {
                   name="displayName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nome na escala (opcional)</FormLabel>
+                      <FormLabel>Apelido (opcional)</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex.: João S." {...field} />
+                        <Input placeholder="Ex.: Joãozinho" {...field} />
                       </FormControl>
+                      <FormDescription>Aparece ao lado do nome na escala.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

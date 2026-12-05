@@ -24,3 +24,17 @@ export function emptyToNull(value: string | null | undefined): string | null {
 /** Comparação de texto em português (ordem alfabética correta com acentos). */
 export const compareText = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true })
   .compare
+
+/**
+ * Complemento do nome na escala: o apelido ("Nome na escala"), quando
+ * preenchido e diferente do nome completo. O nome completo é sempre o
+ * principal, para que um apelido genérico (ex.: "Noite") não esconda quem é.
+ */
+export function employeeNickname(employee: {
+  full_name: string
+  display_name: string | null
+}): string | null {
+  const nickname = emptyToNull(employee.display_name)
+  if (!nickname || normalizeSearch(nickname) === normalizeSearch(employee.full_name)) return null
+  return nickname
+}

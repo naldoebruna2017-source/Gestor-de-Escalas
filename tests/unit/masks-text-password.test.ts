@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { formatDurationInput, maskDate, maskTime, parseDuration } from '@/utils/masks'
 import { generateTemporaryPassword } from '@/utils/password'
-import { compareText, emptyToNull, matchesSearch, normalizeSearch } from '@/utils/text'
+import {
+  compareText,
+  employeeNickname,
+  emptyToNull,
+  matchesSearch,
+  normalizeSearch,
+} from '@/utils/text'
 
 describe('máscaras', () => {
   it('formata data progressivamente', () => {
@@ -61,5 +67,14 @@ describe('generateTemporaryPassword', () => {
 
   it('recusa tamanho menor que o mínimo', () => {
     expect(() => generateTemporaryPassword(8)).toThrow(RangeError)
+  })
+})
+
+describe('employeeNickname', () => {
+  it('devolve o apelido só quando preenchido e diferente do nome', () => {
+    expect(employeeNickname({ full_name: 'Ronaldo', display_name: 'Noite' })).toBe('Noite')
+    expect(employeeNickname({ full_name: 'Ronaldo', display_name: null })).toBeNull()
+    expect(employeeNickname({ full_name: 'Ronaldo', display_name: '  ' })).toBeNull()
+    expect(employeeNickname({ full_name: 'Vinícius', display_name: 'vinicius' })).toBeNull()
   })
 })

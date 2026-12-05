@@ -9,6 +9,7 @@ import type { ScheduleRow } from '@/features/schedules/schedule-view-model'
 import { cn } from '@/lib/utils'
 import type { AbsenceType } from '@/types/domain'
 import { formatWeekday } from '@/utils/datetime'
+import { employeeNickname } from '@/utils/text'
 import type { ScheduleWarning } from '@/utils/schedule-rules'
 import { formatDayMonth } from '@/utils/week'
 
@@ -79,6 +80,7 @@ export function ScheduleDayView({
       >
         {rows.map(({ employee, cells }) => {
           const entries = cells[selectedDate] ?? []
+          const nickname = employeeNickname(employee)
           return (
             <li key={employee.id} className="flex items-start gap-3 p-3">
               <div className="min-w-0 flex-1 space-y-1.5">
@@ -88,8 +90,13 @@ export function ScheduleDayView({
                     className="size-2.5 shrink-0 rounded-full border border-border"
                     style={{ backgroundColor: employee.color ?? 'transparent' }}
                   />
-                  <p className="truncate text-sm font-medium">
-                    {employee.display_name ?? employee.full_name}
+                  <p className="min-w-0 truncate text-sm font-medium">
+                    {employee.full_name}
+                    {nickname && (
+                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                        {nickname}
+                      </span>
+                    )}
                   </p>
                   <CellWarnings warnings={warningsByCell.get(`${employee.id}|${selectedDate}`)} />
                 </div>

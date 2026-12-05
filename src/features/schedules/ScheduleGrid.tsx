@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import type { ScheduleEntry } from '@/services/schedules.service'
 import type { AbsenceType } from '@/types/domain'
 import { formatDuration, formatWeekday } from '@/utils/datetime'
+import { employeeNickname } from '@/utils/text'
 import type { EmployeeWeekSummary, ScheduleWarning } from '@/utils/schedule-rules'
 import { formatDayMonth } from '@/utils/week'
 
@@ -146,11 +147,13 @@ export function ScheduleGrid({
                       style={{ backgroundColor: employee.color ?? 'transparent' }}
                     />
                     <div className="min-w-0">
-                      <p className="truncate font-medium">
-                        {employee.display_name ?? employee.full_name}
+                      <p className="truncate font-medium" title={employee.full_name}>
+                        {employee.full_name}
                       </p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {employee.position?.name ?? '—'}
+                        {[employeeNickname(employee), employee.position?.name]
+                          .filter(Boolean)
+                          .join(' · ') || '—'}
                       </p>
                     </div>
                   </div>

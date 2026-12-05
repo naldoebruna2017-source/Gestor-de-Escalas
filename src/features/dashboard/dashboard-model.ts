@@ -106,7 +106,7 @@ export function buildDashboardModel(input: DashboardInput): DashboardModel {
       const employee = byId.get(entry.employee_id)
       return {
         id: entry.id,
-        employee: employee?.display_name ?? employee?.full_name ?? 'Funcionário',
+        employee: employee?.full_name ?? 'Funcionário',
         position: employee?.position?.name ?? '—',
         type: entry.entry_type,
         start: entry.start_time,
