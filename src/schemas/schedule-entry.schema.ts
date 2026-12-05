@@ -6,6 +6,7 @@ import { isValidTime, shiftDurationMinutes } from '@/utils/datetime'
 export const ENTRY_TYPES = [
   'work',
   'day_off',
+  'bonus_day_off',
   'vacation',
   'medical_leave',
   'absence',

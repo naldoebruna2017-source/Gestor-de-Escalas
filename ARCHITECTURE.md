@@ -145,13 +145,13 @@ scripts/test-db.sh    Sobe um PostgreSQL temporário, aplica migrations e roda t
 
 ## Testes
 
-- **Unitários/componentes** (`npm test`, 221 testes): datas/jornadas, máscaras, busca, gerador de
+- **Unitários/componentes** (`npm test`, 223 testes): datas/jornadas, máscaras, busca, gerador de
   senha, schemas, tradução de erros, serviços, Edge Functions (autenticação, autorização, validação,
   rollback, links aceitos/recusados, redirecionamentos, limite de tamanho), regras da CLT, semanas,
   histórico, tabela, confirmação, formulários, editor de lançamento, página de escalas, fluxos de
   senha, guards, tela de usuários e importação de planilhas (células, layouts, .xlsx real,
   pré-visualização e diálogo completo).
 - **Edge Functions** (`npm run functions:check`): `deno check` contra o SDK real.
-- **Banco** (`npm run test:db`, 145 verificações): RLS por papel, escalonamento de privilégio,
+- **Banco** (`npm run test:db`, 152 verificações): RLS por papel, escalonamento de privilégio,
   sobreposição de turnos, jornadas noturnas, auditoria, integridade dos cadastros, cópia, publicação
   versionada, histórico e importação (permissões, modos, criação de semanas, rollback). Roda na CI.

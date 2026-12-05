@@ -99,6 +99,19 @@ describe('EntryEditorDialog', () => {
     ])
   })
 
+  it('lança Day Off sem horários', async () => {
+    createEntries.mockResolvedValue(undefined)
+    renderEditor({ employee, date: '2026-12-07' })
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Day Off' }))
+    expect(screen.queryByLabelText('Início')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    await waitFor(() => expect(createEntries).toHaveBeenCalled())
+    expect(createEntries.mock.calls.at(-1)?.[0]).toEqual([
+      expect.objectContaining({ entry_type: 'bonus_day_off', start_time: null, end_time: null }),
+    ])
+  })
+
   it('mostra conflito de horário retornado pelo banco', async () => {
     createEntries.mockImplementation(() =>
       Promise.reject({

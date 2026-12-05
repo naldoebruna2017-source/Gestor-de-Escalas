@@ -190,7 +190,8 @@ export function parseDurationMinutes(value: CellValue): number | null {
 // ---------------------------------------------------------------------------
 
 const TYPE_WORDS: Array<[Exclude<ScheduleEntryType, 'work'>, string[]]> = [
-  ['day_off', ['folga', 'f', 'fg', 'fol', 'dsr', 'descanso', 'off', 'day off']],
+  ['day_off', ['folga', 'f', 'fg', 'fol', 'dsr', 'descanso', 'off']],
+  ['bonus_day_off', ['day off', 'dayoff', 'day-off', 'do', 'folga extra', 'folga premio']],
   ['vacation', ['ferias', 'fe', 'fer']],
   [
     'medical_leave',

@@ -790,6 +790,7 @@ export type Database = {
       schedule_entry_type:
         | "work"
         | "day_off"
+        | "bonus_day_off"
         | "vacation"
         | "medical_leave"
         | "absence"
@@ -942,6 +943,7 @@ export const Constants = {
       schedule_entry_type: [
         "work",
         "day_off",
+        "bonus_day_off",
         "vacation",
         "medical_leave",
         "absence",

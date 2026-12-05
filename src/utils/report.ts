@@ -3,7 +3,7 @@
  * ausências aprovadas e cadastros; devolve linhas por funcionário, totais e
  * avisos da CLT.
  */
-import type { AbsenceType } from '@/types/domain'
+import type { ScheduleEntryType } from '@/types/domain'
 import { nightMinutes, parseIsoDate, shiftDurationMinutes } from '@/utils/datetime'
 import {
   absenceOn,
@@ -19,8 +19,12 @@ import { addDaysIso, weekDates, weekStartFor } from '@/utils/week'
 
 export const MAX_REPORT_DAYS = 92
 
-export const ABSENCE_COLUMNS: AbsenceType[] = [
+/** Tipos de dia sem trabalho contados no relatório (lançamentos e ausências aprovadas). */
+export type OffDayType = Exclude<ScheduleEntryType, 'work'>
+
+export const ABSENCE_COLUMNS: OffDayType[] = [
   'day_off',
+  'bonus_day_off',
   'vacation',
   'medical_leave',
   'absence',
@@ -48,7 +52,7 @@ export type ReportRow = {
   nightMinutes: number
   sundaysWorked: number
   overtimeDays: number
-  absenceDays: Record<AbsenceType, number>
+  absenceDays: Record<OffDayType, number>
   warnings: number
 }
 
@@ -71,8 +75,8 @@ export type Report = {
 
 const WEEKLY_CODES = new Set(['weekly_contract', 'no_weekly_rest'])
 
-function emptyAbsences(): Record<AbsenceType, number> {
-  return { day_off: 0, vacation: 0, medical_leave: 0, absence: 0, time_bank: 0 }
+function emptyAbsences(): Record<OffDayType, number> {
+  return { day_off: 0, bonus_day_off: 0, vacation: 0, medical_leave: 0, absence: 0, time_bank: 0 }
 }
 
 /** Dias do período em que o funcionário estava contratado. */
@@ -168,7 +172,7 @@ export function buildReport(input: ReportInput): Report {
       const entryType = own.find(
         (entry) => entry.workDate === date && entry.entryType !== 'work',
       )?.entryType
-      const type = approved?.absenceType ?? (entryType as AbsenceType | undefined)
+      const type = approved?.absenceType ?? (entryType as OffDayType | undefined)
       if (type) absenceDays[type] += 1
     }
 

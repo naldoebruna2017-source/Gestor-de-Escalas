@@ -80,6 +80,8 @@ describe('células: conteúdo da escala', () => {
   it('reconhece os tipos de lançamento', () => {
     expect(parseEntryType('Folga')).toBe('day_off')
     expect(parseEntryType('F')).toBe('day_off')
+    expect(parseEntryType('Day Off')).toBe('bonus_day_off')
+    expect(parseEntryType('DO')).toBe('bonus_day_off')
     expect(parseEntryType('FÉRIAS')).toBe('vacation')
     expect(parseEntryType('Atestado')).toBe('medical_leave')
     expect(parseEntryType('falta')).toBe('absence')

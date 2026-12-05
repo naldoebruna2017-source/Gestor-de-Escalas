@@ -98,7 +98,7 @@ describe('ReportsPage', () => {
     const bruno = within(table)
       .getByRole('rowheader', { name: /Bruno Reis/ })
       .closest('tr') as HTMLElement
-    expect(within(bruno).getAllByRole('cell')[8]?.textContent).toBe('5') // férias aprovadas (dias)
+    expect(within(bruno).getAllByRole('cell')[9]?.textContent).toBe('5') // férias aprovadas (dias)
 
     expect(
       screen.getByText('Jornadas de 02/11/2026 a 15/11/2026 · escala publicada'),

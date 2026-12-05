@@ -159,8 +159,8 @@ export function ImportSourceStep({ onLoaded, onCancel }: ImportSourceStepProps) 
             <li>
               <strong className="text-foreground">Grade</strong>: funcionários nas linhas e datas no
               cabeçalho (pode ter várias semanas na mesma aba). Células como “18:00-02:00”, “18h às
-              2h (1h)”, “10-14 / 18-22”, nome do turno, “Folga”, “F”, “Férias”, “Atestado”, “Falta”
-              ou “BH”.
+              2h (1h)”, “10-14 / 18-22”, nome do turno, “Folga”, “F”, “Day Off”, “Férias”,
+              “Atestado”, “Falta” ou “BH”.
             </li>
             <li>
               <strong className="text-foreground">Lista</strong> (modelo do sistema): uma linha por

@@ -40,6 +40,7 @@ import { addDaysIso, datesBetween, diffDaysIso, monthBounds, weekStartFor } from
 
 const ABSENCE_HEADERS: Record<(typeof ABSENCE_COLUMNS)[number], string> = {
   day_off: 'Folgas',
+  bonus_day_off: 'Day Off',
   vacation: 'Férias',
   medical_leave: 'Atestados',
   absence: 'Faltas',

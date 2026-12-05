@@ -124,6 +124,7 @@ describe('buildReport', () => {
       employees: [employee('e1', 'Ana')],
       entries: [
         nonWork('e1', '2026-12-07', 'day_off'),
+        nonWork('e1', '2026-12-08', 'bonus_day_off'),
         nonWork('e1', '2026-12-10', 'day_off'),
         nonWork('e1', '2026-12-11', 'absence'),
       ],
@@ -139,6 +140,7 @@ describe('buildReport', () => {
     })
     expect(report.rows[0]?.absenceDays).toEqual({
       day_off: 1,
+      bonus_day_off: 1,
       vacation: 3,
       medical_leave: 0,
       absence: 0,

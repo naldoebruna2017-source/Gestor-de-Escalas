@@ -53,9 +53,10 @@ business_settings (linha única)      audit_logs (gravado por trigger)
 ### Enums
 
 - `app_role`: `admin`, `manager`, `employee`
-- `schedule_entry_type`: `work` (Trabalho), `day_off` (Folga), `vacation` (Férias),
-  `medical_leave` (Atestado), `absence` (Falta), `time_bank` (Banco de horas)
-- `absence_type`: os mesmos, exceto `work`
+- `schedule_entry_type`: `work` (Trabalho), `day_off` (Folga), `bonus_day_off` (Day Off — folga
+  concedida além da semanal), `vacation` (Férias), `medical_leave` (Atestado), `absence` (Falta),
+  `time_bank` (Banco de horas)
+- `absence_type`: os mesmos, exceto `work` e `bonus_day_off`
 - `absence_status`: `pending`, `approved`, `rejected`, `cancelled`
 - `schedule_period_status`: `draft`, `published`, `archived`
 - `employment_status`: `active`, `on_leave`, `terminated`
@@ -205,5 +206,5 @@ escrita nem exclusão pela API.
 `npm run test:db` cria um cluster PostgreSQL temporário, carrega `tests/database/00_supabase_stub.sql`
 (roles `anon`/`authenticated`/`service_role`, `auth.users`, `auth.uid()` e os privilégios padrão do
 Supabase — **somente para teste**), aplica as migrations e o seed e executa, em ordem, os arquivos `tests/database/[1-9]*.sql`
-(segurança/integridade, cadastros, operações da escala e ausências e importação — 145 verificações). Qualquer falha encerra com
+(segurança/integridade, cadastros, operações da escala e ausências e importação, Day Off — 152 verificações). Qualquer falha encerra com
 código de erro (usado na CI).

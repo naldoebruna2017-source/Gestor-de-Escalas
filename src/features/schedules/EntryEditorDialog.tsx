@@ -220,8 +220,10 @@ function EntryEditorContent({
                   aria-label="Tipo de lançamento"
                   className="grid grid-cols-3 gap-1.5"
                 >
-                  {ENTRY_TYPES.map((type) => {
+                  {ENTRY_TYPES.map((type, index) => {
                     const selected = field.value === type
+                    // Último botão sozinho na linha ocupa a largura toda.
+                    const fillRow = index === ENTRY_TYPES.length - 1 && ENTRY_TYPES.length % 3 === 1
                     return (
                       <button
                         key={type}
@@ -231,6 +233,7 @@ function EntryEditorContent({
                         onClick={() => field.onChange(type)}
                         className={cn(
                           'cursor-pointer rounded-md border px-2 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                          fillRow && 'col-span-3',
                           selected
                             ? ENTRY_CHIP_CLASSES[type]
                             : 'text-muted-foreground hover:bg-accent',

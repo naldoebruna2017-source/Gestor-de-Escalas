@@ -9,6 +9,7 @@ export const ENTRY_TYPE_META: Record<
 > = {
   work: { label: 'Trabalho', shortLabel: 'T', tone: 'success' },
   day_off: { label: 'Folga', shortLabel: 'F', tone: 'dayOff' },
+  bonus_day_off: { label: 'Day Off', shortLabel: 'DO', tone: 'dayOff' },
   vacation: { label: 'Férias', shortLabel: 'FE', tone: 'vacation' },
   medical_leave: { label: 'Atestado', shortLabel: 'AT', tone: 'warning' },
   absence: { label: 'Falta', shortLabel: 'FA', tone: 'destructive' },

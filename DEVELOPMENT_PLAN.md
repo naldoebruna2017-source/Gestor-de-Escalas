@@ -89,6 +89,13 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 - [x] 221 testes Vitest, 145 verificações de banco
 - [ ] Ajustar o leitor ao layout exato da planilha atual do bar (aguardando a planilha)
 
+## Day Off ✅ concluído
+
+- [x] Migration 010: tipo de lançamento `bonus_day_off` ("Day Off"), sem horas, conta como descanso
+- [x] Migration 011: a notificação de publicação informa a cada funcionário as datas do seu Day Off
+- [x] Editor, grade, relatórios (coluna própria) e importação ("Day Off"/"DO")
+- [x] 223 testes Vitest, 152 verificações de banco
+
 ## Próximos passos sugeridos
 
 - Testes E2E (Playwright) contra um projeto Supabase de homologação.
@@ -97,7 +104,7 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 
 ## Pendências e riscos conhecidos
 
-- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 9 migrations, tipos gerados do
+- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 11 migrations, tipos gerados do
   banco real e Edge Functions `admin-users` e `sheet-download` (respostas de autenticação verificadas). Falta validar
   convite/senha temporária com um administrador real.
 - **Templates de email e SMTP** precisam ser configurados no painel (ver README).
