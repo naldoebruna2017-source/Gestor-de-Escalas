@@ -15,6 +15,11 @@ import {
   type ScheduleEntryInsert,
   type ScheduleEntryUpdate,
 } from '@/services/schedules.service'
+import {
+  importScheduleEntries,
+  type ImportMode,
+  type ImportPayloadItem,
+} from '@/services/schedule-import.service'
 import { formatWeekRange } from '@/utils/week'
 
 const ALL = [queryKeys.schedules.all]
@@ -58,6 +63,23 @@ export function useCreateEntries() {
     successMessage: (rows) =>
       rows.length > 1 ? `${rows.length} lançamentos adicionados.` : 'Lançamento adicionado.',
     invalidate: ALL,
+    errorToast: false,
+  })
+}
+
+/**
+ * Lançamento em massa: grava vários funcionários × dias de uma vez pela mesma
+ * RPC da importação (tudo ou nada, validada no banco).
+ */
+export function useBulkEntries() {
+  return useAppMutation({
+    mutationFn: ({ items, mode }: { items: ImportPayloadItem[]; mode: ImportMode }) =>
+      importScheduleEntries(items, mode),
+    successMessage: (_variables, result) =>
+      result.skipped > 0
+        ? `${result.inserted} lançamento(s) gravado(s); ${result.skipped} dia(s) já lançado(s) mantido(s).`
+        : `${result.inserted} lançamento(s) gravado(s).`,
+    invalidate: [queryKeys.schedules.all, ['reports'], queryKeys.dashboard.all],
     errorToast: false,
   })
 }

@@ -10,6 +10,7 @@ import {
   Loader2,
   Send,
   Users,
+  UsersRound,
 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 
@@ -24,6 +25,7 @@ import { useApprovedAbsences } from '@/features/absences/queries'
 import { useEmployees } from '@/features/employees/queries'
 import { ImportScheduleDialog } from '@/features/schedule-import/ImportScheduleDialog'
 import { useBusinessSettings } from '@/features/settings/use-business-settings'
+import { BulkEntryDialog } from '@/features/schedules/BulkEntryDialog'
 import { CopyWeekDialog } from '@/features/schedules/CopyWeekDialog'
 import { EntryEditorDialog, type EditorTarget } from '@/features/schedules/EntryEditorDialog'
 import { HistorySheet } from '@/features/schedules/HistorySheet'
@@ -83,6 +85,7 @@ export default function SchedulesPage() {
   const [publishOpen, setPublishOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
   const [mobileDate, setMobileDate] = useState<string | null>(null)
 
   const currentPeriod = period.data ?? null
@@ -310,6 +313,12 @@ export default function SchedulesPage() {
               )}
             </div>
             <div className="flex flex-wrap gap-2">
+              {!readOnly && rows.length > 0 && (
+                <Button variant="outline" size="sm" onClick={() => setBulkOpen(true)}>
+                  <UsersRound aria-hidden />
+                  Lançar em massa
+                </Button>
+              )}
               {!readOnly && (
                 <Button variant="outline" size="sm" onClick={() => setCopyOpen(true)}>
                   <Copy aria-hidden />
@@ -388,6 +397,14 @@ export default function SchedulesPage() {
             templates={templates.data ?? []}
             nightPeriod={nightPeriod}
             onClose={() => setEditor(null)}
+          />
+          <BulkEntryDialog
+            open={bulkOpen}
+            onOpenChange={setBulkOpen}
+            employees={rows.map((row) => row.employee)}
+            dates={dates}
+            templates={templates.data ?? []}
+            nightPeriod={nightPeriod}
           />
           <CopyWeekDialog
             open={copyOpen}

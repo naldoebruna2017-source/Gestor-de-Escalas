@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, Moon, Trash2 } from 'lucide-react'
+import { Loader2, Trash2 } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { FormRootError } from '@/components/common/FormRootError'
-import { TimeInput } from '@/components/common/MaskedInputs'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -15,32 +14,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
-import { ENTRY_CHIP_CLASSES } from '@/features/schedules/entry-styles'
+import { Form } from '@/components/ui/form'
+import { EntryFields } from '@/features/schedules/EntryFields'
 import { useCreateEntries, useDeleteEntry, useUpdateEntry } from '@/features/schedules/queries'
-import { computeShiftMetrics } from '@/features/shifts/shift-metrics'
 import { toUserMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 import {
-  ENTRY_TYPES,
   scheduleEntrySchema,
   toEntryFields,
   type ScheduleEntryFormInput,
@@ -49,8 +28,7 @@ import {
 import type { EmployeeWithRelations } from '@/services/employees.service'
 import type { ScheduleEntry, SchedulePeriod } from '@/services/schedules.service'
 import type { ShiftTemplateWithDepartment } from '@/services/shift-templates.service'
-import { capitalize, formatDate, formatDuration, formatTime, formatWeekday } from '@/utils/datetime'
-import { ENTRY_TYPE_META } from '@/utils/schedule'
+import { capitalize, formatDate, formatTime, formatWeekday } from '@/utils/datetime'
 import { formatDayMonth } from '@/utils/week'
 
 export type EditorTarget = {
@@ -132,15 +110,7 @@ function EntryEditorContent({
     defaultValues: defaultValues(entry),
   })
 
-  const [entryType, startTime, endTime, breakMinutes, repeatDates] = useWatch({
-    control: form.control,
-    name: ['entryType', 'startTime', 'endTime', 'breakMinutes', 'repeatDates'],
-  })
-  const isWork = entryType === 'work'
-  const metrics = isWork
-    ? computeShiftMetrics(startTime, endTime, Number(breakMinutes), nightPeriod)
-    : null
-
+  const repeatDates = useWatch({ control: form.control, name: 'repeatDates' })
   // Modelos aplicáveis: ativos e do setor do funcionário (ou de todos os setores).
   const availableTemplates = useMemo(
     () =>
@@ -153,16 +123,6 @@ function EntryEditorContent({
       ),
     [templates, employee.department_id, entry?.shift_template_id],
   )
-
-  function applyTemplate(templateId: string) {
-    form.setValue('shiftTemplateId', templateId, { shouldDirty: true })
-    const template = templates.find((item) => item.id === templateId)
-    if (!template) return
-    form.setValue('startTime', formatTime(template.start_time), { shouldValidate: true })
-    form.setValue('endTime', formatTime(template.end_time), { shouldValidate: true })
-    form.setValue('breakMinutes', template.break_minutes, { shouldValidate: true })
-    form.setValue('isSpecial', template.is_special)
-  }
 
   function toggleRepeat(day: string) {
     const current = form.getValues('repeatDates')
@@ -209,187 +169,7 @@ function EntryEditorContent({
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <FormField
-            control={form.control}
-            name="entryType"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Tipo</FormLabel>
-                <div
-                  role="radiogroup"
-                  aria-label="Tipo de lançamento"
-                  className="grid grid-cols-3 gap-1.5"
-                >
-                  {ENTRY_TYPES.map((type, index) => {
-                    const selected = field.value === type
-                    // Último botão sozinho na linha ocupa a largura toda.
-                    const fillRow = index === ENTRY_TYPES.length - 1 && ENTRY_TYPES.length % 3 === 1
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => field.onChange(type)}
-                        className={cn(
-                          'cursor-pointer rounded-md border px-2 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                          fillRow && 'col-span-3',
-                          selected
-                            ? ENTRY_CHIP_CLASSES[type]
-                            : 'text-muted-foreground hover:bg-accent',
-                        )}
-                      >
-                        {ENTRY_TYPE_META[type].label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </FormItem>
-            )}
-          />
-
-          {isWork && (
-            <>
-              <FormField
-                control={form.control}
-                name="shiftTemplateId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Modelo de turno</FormLabel>
-                    <Select value={field.value} onValueChange={applyTemplate}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="none">Horário personalizado</SelectItem>
-                        {availableTemplates.map((template) => (
-                          <SelectItem key={template.id} value={template.id}>
-                            {template.name} · {formatTime(template.start_time)}–
-                            {formatTime(template.end_time)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormDescription>
-                      Preenche os horários; você ainda pode ajustá-los.
-                    </FormDescription>
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-3 gap-3">
-                {(['startTime', 'endTime'] as const).map((name) => (
-                  <FormField
-                    key={name}
-                    control={form.control}
-                    name={name}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{name === 'startTime' ? 'Início' : 'Término'}</FormLabel>
-                        <FormControl>
-                          <TimeInput
-                            value={field.value}
-                            onChange={field.onChange}
-                            onBlur={field.onBlur}
-                            name={field.name}
-                            ref={field.ref}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                ))}
-                <FormField
-                  control={form.control}
-                  name="breakMinutes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Intervalo (min)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          max={240}
-                          step={5}
-                          name={field.name}
-                          ref={field.ref}
-                          onBlur={field.onBlur}
-                          value={String(field.value ?? '')}
-                          onChange={(event) => field.onChange(event.target.value)}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border bg-background/40 px-3 py-2 text-xs"
-                aria-live="polite"
-              >
-                {metrics ? (
-                  <>
-                    <span>
-                      Líquida:{' '}
-                      <strong className="tabular-nums">{formatDuration(metrics.netMinutes)}</strong>
-                    </span>
-                    <span className="text-muted-foreground">
-                      Bruta: {formatDuration(metrics.grossMinutes)}
-                    </span>
-                    {metrics.nightMinutes > 0 && (
-                      <span className="text-muted-foreground">
-                        Noturnas: {formatDuration(metrics.nightMinutes)}
-                      </span>
-                    )}
-                    {metrics.overnight && (
-                      <span className="inline-flex items-center gap-1 text-special">
-                        <Moon className="size-3" aria-hidden /> Termina no dia seguinte
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-muted-foreground">Informe início e término (HH:MM).</span>
-                )}
-              </div>
-
-              <FormField
-                control={form.control}
-                name="isSpecial"
-                render={({ field }) => (
-                  <FormItem className="flex items-center justify-between gap-3 rounded-lg border p-3">
-                    <div className="space-y-0.5">
-                      <FormLabel>Horário especial</FormLabel>
-                      <FormDescription>
-                        Destacado em azul (eventos, cobertura extra).
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </>
-          )}
-
-          <FormField
-            control={form.control}
-            name="notes"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Observações (opcional)</FormLabel>
-                <FormControl>
-                  <Textarea rows={2} {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <EntryFields form={form} templates={availableTemplates} nightPeriod={nightPeriod} />
 
           {!isEdit && otherDates.length > 0 && (
             <div className="space-y-2">

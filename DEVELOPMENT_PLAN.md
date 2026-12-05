@@ -96,6 +96,15 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 - [x] Editor, grade, relatórios (coluna própria) e importação ("Day Off"/"DO")
 - [x] 223 testes Vitest, 152 verificações de banco
 
+## Lançamento em massa ✅ concluído
+
+- [x] "Lançar em massa" na tela de Escalas: marcar funcionários (por setor, busca ou todos) e dias da
+      semana e gravar o mesmo lançamento para todos; manter ou substituir dias já lançados
+- [x] Grava pela RPC `import_schedule_entries` (tudo ou nada, validada no banco); dias fora do
+      contrato do funcionário são ignorados e avisados
+- [x] Campos do lançamento compartilhados com o editor individual (`EntryFields`)
+- [x] 227 testes Vitest, 152 verificações de banco
+
 ## Próximos passos sugeridos
 
 - Testes E2E (Playwright) contra um projeto Supabase de homologação.
