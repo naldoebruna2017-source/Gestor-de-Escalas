@@ -1,5 +1,3 @@
-import { CalendarClock } from 'lucide-react'
-
 import { cn } from '@/lib/utils'
 
 export function BrandMark({
@@ -11,9 +9,13 @@ export function BrandMark({
 }) {
   return (
     <div className={cn('flex items-center gap-2.5', className)}>
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-special/15 text-special ring-1 ring-special/30">
-        <CalendarClock className="size-4.5" aria-hidden />
-      </div>
+      <img
+        src="/logo-128.png"
+        alt={collapsed ? 'Gestor de Escalas' : ''}
+        width={32}
+        height={32}
+        className="size-8 shrink-0 rounded-lg object-cover ring-1 ring-border"
+      />
       {!collapsed && (
         <div className="min-w-0 leading-tight">
           <p className="truncate text-sm font-semibold tracking-tight text-foreground">
