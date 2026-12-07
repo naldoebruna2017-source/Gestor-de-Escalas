@@ -1,5 +1,5 @@
 -- =============================================================================
--- Gestor de Escalas CLT — seed.sql
+-- Tokyo Escalas — seed.sql
 -- -----------------------------------------------------------------------------
 -- Executado apenas no ambiente LOCAL (`supabase db reset`).
 --

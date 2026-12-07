@@ -1,4 +1,4 @@
-# Gestor de Escalas CLT
+# Tokyo Escalas
 
 Sistema web para gerenciar as escalas de trabalho de um bar: funcionários, turnos, folgas e ausências,
 com rascunho e publicação independentes e histórico completo de alterações. Substitui a planilha
@@ -105,7 +105,7 @@ recusa chaves secretas na inicialização.
    para _Production_ e _Preview_ (e, para o push no celular, `VITE_VAPID_PUBLIC_KEY`).
 3. Atualize a `Site URL` do Supabase Auth com o domínio da Vercel.
 
-**Produção atual:** <https://gestor-de-escalas-five.vercel.app> — projeto `gestor-de-escalas` na Vercel,
+**Produção atual:** <https://tokyo-escalas.vercel.app> (o endereço antigo <https://gestor-de-escalas-five.vercel.app> continua respondendo) — projeto `gestor-de-escalas` na Vercel,
 ligado à branch `main` (cada push na `main` publica em produção; outras branches geram _previews_).
 
 ## Scripts

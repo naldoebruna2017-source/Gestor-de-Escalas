@@ -287,11 +287,11 @@
       // Em produção, replique o conteúdo em Authentication → Emails.
       "template": {
         "invite": {
-          "subject": "Seu acesso ao Gestor de Escalas",
+          "subject": "Seu acesso ao Tokyo Escalas",
           "content_path": "./supabase/templates/invite.html",
         },
         "recovery": {
-          "subject": "Redefinição de senha — Gestor de Escalas",
+          "subject": "Redefinição de senha — Tokyo Escalas",
           "content_path": "./supabase/templates/recovery.html",
         },
       },

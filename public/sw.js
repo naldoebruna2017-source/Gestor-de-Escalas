@@ -1,5 +1,5 @@
 /**
- * Service worker do Gestor de Escalas — somente notificações push.
+ * Service worker do Tokyo Escalas — somente notificações push.
  *
  * Não faz cache de páginas nem de dados (o app sempre busca a versão atual).
  * O conteúdo do push vem da Edge Function push-dispatch:
@@ -20,7 +20,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' }
   }
-  const title = typeof data.title === 'string' && data.title ? data.title : 'Gestor de Escalas'
+  const title = typeof data.title === 'string' && data.title ? data.title : 'Tokyo Escalas'
   const url = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/'
   event.waitUntil(
     self.registration.showNotification(title, {
