@@ -40,6 +40,7 @@ describe('toEmployeeRow', () => {
       fullName: 'Ana Lima',
       displayName: '',
       registrationCode: '',
+      establishment: '',
       email: '',
       phone: '',
       departmentId: 'none',

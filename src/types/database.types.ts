@@ -225,6 +225,7 @@ export type Database = {
           department_id: string | null
           display_name: string | null
           email: string | null
+          establishment: string | null
           full_name: string
           hire_date: string | null
           id: string
@@ -246,6 +247,7 @@ export type Database = {
           department_id?: string | null
           display_name?: string | null
           email?: string | null
+          establishment?: string | null
           full_name: string
           hire_date?: string | null
           id?: string
@@ -266,6 +268,7 @@ export type Database = {
           department_id?: string | null
           display_name?: string | null
           email?: string | null
+          establishment?: string | null
           full_name?: string
           hire_date?: string | null
           id?: string

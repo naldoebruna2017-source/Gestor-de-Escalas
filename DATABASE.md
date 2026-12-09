@@ -3,17 +3,18 @@
 PostgreSQL (Supabase). O schema é definido **somente** por migrations em `supabase/migrations`,
 aplicadas em ordem:
 
-| Migration                                | Conteúdo                                                                                                                             |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `20261204183623_foundation.sql`          | Extensão `btree_gist`, schema `private`, enums, funções utilitárias, `profiles`, funções de autorização, `business_settings`         |
-| `20261204183742_core_tables.sql`         | Demais tabelas, índices, constraints, triggers de validação, `updated_at` e auditoria                                                |
-| `20261204183841_security_policies.sql`   | Privilégios (GRANT/REVOKE) e políticas RLS                                                                                           |
-| `20261204183914_registry_integrity.sql`  | Troca obrigatória de senha (`profiles.must_change_password`) e integridade entre funcionários, setores e cargos                      |
-| `20261204183958_schedule_operations.sql` | Funções `copy_schedule_period`, `publish_schedule_period`, `get_schedule_period_history` e índice do histórico                       |
-| `20261204184117_foreign_key_indexes.sql` | Índices das chaves estrangeiras de autoria (apontados pelo Performance Advisor)                                                      |
-| `20261204191115_absences_workflow.sql`   | Revisão automática de ausências, notificação ao funcionário e bucket privado de comprovantes com RLS                                 |
-| `20261204193956_report_indexes.sql`      | Índice por data da escala publicada (relatórios por período)                                                                         |
-| `20261205220146_push_notifications.sql`  | `push_subscriptions` (RLS do dono; RPCs `register_`/`unregister_push_subscription`), `notifications.push_sent_at` e Realtime do sino |
+| Migration                                   | Conteúdo                                                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `20261204183623_foundation.sql`             | Extensão `btree_gist`, schema `private`, enums, funções utilitárias, `profiles`, funções de autorização, `business_settings`         |
+| `20261204183742_core_tables.sql`            | Demais tabelas, índices, constraints, triggers de validação, `updated_at` e auditoria                                                |
+| `20261204183841_security_policies.sql`      | Privilégios (GRANT/REVOKE) e políticas RLS                                                                                           |
+| `20261204183914_registry_integrity.sql`     | Troca obrigatória de senha (`profiles.must_change_password`) e integridade entre funcionários, setores e cargos                      |
+| `20261204183958_schedule_operations.sql`    | Funções `copy_schedule_period`, `publish_schedule_period`, `get_schedule_period_history` e índice do histórico                       |
+| `20261204184117_foreign_key_indexes.sql`    | Índices das chaves estrangeiras de autoria (apontados pelo Performance Advisor)                                                      |
+| `20261204191115_absences_workflow.sql`      | Revisão automática de ausências, notificação ao funcionário e bucket privado de comprovantes com RLS                                 |
+| `20261204193956_report_indexes.sql`         | Índice por data da escala publicada (relatórios por período)                                                                         |
+| `20261205220146_push_notifications.sql`     | `push_subscriptions` (RLS do dono; RPCs `register_`/`unregister_push_subscription`), `notifications.push_sent_at` e Realtime do sino |
+| `20261209225429_employee_establishment.sql` | `employees.establishment`: estabelecimento (unidade) do funcionário, opcional                                                        |
 
 Nunca edite uma migration já aplicada em produção: crie uma nova. Os nomes dos arquivos seguem as
 versões registradas no projeto Supabase (`supabase_migrations.schema_migrations`), para que
@@ -42,7 +43,7 @@ business_settings (linha única)      audit_logs (gravado por trigger)
 | `business_settings`          | Linha única (`id = 1`): nome, fuso, início da semana, limites da CLT                    | —                                    |
 | `departments`                | Setores (salão, cozinha, bar…)                                                          | Lógica (`deleted_at`)                |
 | `positions`                  | Cargos, opcionalmente ligados a um setor                                                | Lógica                               |
-| `employees`                  | Funcionários; `profile_id` opcional liga ao login                                       | Lógica                               |
+| `employees`                  | Funcionários (com estabelecimento opcional); `profile_id` opcional liga ao login        | Lógica                               |
 | `shift_templates`            | Modelos de turno reutilizáveis (`gross_minutes`, `is_overnight` gerados)                | Lógica / `is_active`                 |
 | `schedule_periods`           | Período da escala (até 31 dias); status, versão publicada, flag de alterações pendentes | Lógica                               |
 | `schedule_entries`           | **Rascunho**: um lançamento por funcionário/data/turno                                  | Física (auditada)                    |
@@ -214,5 +215,5 @@ escrita nem exclusão pela API.
 `npm run test:db` cria um cluster PostgreSQL temporário, carrega `tests/database/00_supabase_stub.sql`
 (roles `anon`/`authenticated`/`service_role`, `auth.users`, `auth.uid()` e os privilégios padrão do
 Supabase — **somente para teste**), aplica as migrations e o seed e executa, em ordem, os arquivos `tests/database/[1-9]*.sql`
-(segurança/integridade, cadastros, operações da escala e ausências e importação, Day Off, push — 164 verificações). Qualquer falha encerra com
+(segurança/integridade, cadastros, operações da escala e ausências e importação, Day Off, push, estabelecimento — 170 verificações). Qualquer falha encerra com
 código de erro (usado na CI).

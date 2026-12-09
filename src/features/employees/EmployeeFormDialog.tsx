@@ -56,6 +56,8 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   employee?: EmployeeWithRelations | null
+  /** Estabelecimentos já cadastrados, sugeridos ao digitar. */
+  establishmentSuggestions?: string[]
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -66,7 +68,12 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function EmployeeFormDialog({ open, onOpenChange, employee }: Props) {
+export function EmployeeFormDialog({
+  open,
+  onOpenChange,
+  employee,
+  establishmentSuggestions = [],
+}: Props) {
   const save = useSaveEmployee()
   const departments = useDepartments()
   const positions = usePositions()
@@ -215,6 +222,30 @@ export function EmployeeFormDialog({ open, onOpenChange, employee }: Props) {
             <section className="space-y-4">
               <SectionTitle>Lotação e contrato</SectionTitle>
               <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="establishment"
+                  render={({ field }) => (
+                    <FormItem className="sm:col-span-2">
+                      <FormLabel>Estabelecimento (opcional)</FormLabel>
+                      <FormControl>
+                        <Input
+                          autoComplete="off"
+                          list="employee-establishments"
+                          placeholder="Ex.: Tokyo Centro"
+                          {...field}
+                        />
+                      </FormControl>
+                      <datalist id="employee-establishments">
+                        {establishmentSuggestions.map((name) => (
+                          <option key={name} value={name} aria-label={name} />
+                        ))}
+                      </datalist>
+                      <FormDescription>Unidade onde o funcionário trabalha.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name="departmentId"

@@ -41,6 +41,7 @@ describe('EmployeeFormDialog', () => {
     renderWithProviders(<EmployeeFormDialog open onOpenChange={onOpenChange} />)
 
     await userEvent.type(screen.getByLabelText('Nome completo'), 'João da Silva')
+    await userEvent.type(screen.getByLabelText('Estabelecimento (opcional)'), '  Tokyo Centro ')
     const hireDate = screen.getByLabelText('Admissão (opcional)')
     await userEvent.type(hireDate, '15012026')
     expect(hireDate).toHaveValue('15/01/2026')
@@ -54,6 +55,7 @@ describe('EmployeeFormDialog', () => {
     await waitFor(() => expect(createEmployee.mock.calls.length).toBe(callsBefore + 1))
     expect(createEmployee.mock.calls.at(-1)?.[0]).toMatchObject({
       fullName: 'João da Silva',
+      establishment: 'Tokyo Centro',
       hireDate: '2026-01-15',
       contractWeekly: 2160,
       status: 'active',

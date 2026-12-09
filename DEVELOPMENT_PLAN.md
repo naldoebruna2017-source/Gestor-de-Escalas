@@ -133,6 +133,12 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 - [x] Ao sair, o aparelho deixa de receber os avisos daquela conta
 - [x] 246 testes Vitest, 164 verificações de banco
 
+## Estabelecimento no cadastro de funcionários ✅ concluído
+
+- [x] Migration 013: `employees.establishment` (opcional, até 80 caracteres; mesmas regras de acesso do cadastro)
+- [x] Campo "Estabelecimento" no cadastro (com sugestões dos já usados), coluna, busca e linha no celular
+- [x] 246 testes Vitest, 170 verificações de banco
+
 ## Próximos passos sugeridos
 
 - Testes E2E (Playwright) contra um projeto Supabase de homologação.
@@ -141,7 +147,7 @@ atualização da documentação e relatório. A fase seguinte só começa com au
 
 ## Pendências e riscos conhecidos
 
-- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 12 migrations, tipos gerados do
+- **Supabase publicado** (projeto `gestor-escalas`, sa-east-1): 13 migrations, tipos gerados do
   banco real e Edge Functions `admin-users`, `sheet-download` e `push-dispatch` (respostas de autenticação verificadas). Falta validar
   convite/senha temporária com um administrador real.
 - **Templates de email e SMTP** precisam ser configurados no painel (ver README).

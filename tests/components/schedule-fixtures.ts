@@ -33,6 +33,7 @@ export function employeeFixture(
     full_name: name,
     display_name: null,
     registration_code: null,
+    establishment: null,
     email: null,
     phone: null,
     department_id: null,

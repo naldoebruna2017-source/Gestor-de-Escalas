@@ -25,6 +25,7 @@ export function toEmployeeRow(input: EmployeeFormOutput): TablesInsert<'employee
     full_name: input.fullName,
     display_name: input.displayName,
     registration_code: input.registrationCode,
+    establishment: input.establishment,
     email: input.email,
     phone: input.phone,
     department_id: input.departmentId,

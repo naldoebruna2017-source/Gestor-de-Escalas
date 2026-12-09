@@ -101,11 +101,24 @@ export default function EmployeesPage() {
             employee.full_name,
             employee.display_name,
             employee.registration_code,
+            employee.establishment,
             employee.email,
             employee.position?.name,
           ]),
       ),
     [employees.data, departmentFilter, statusFilter, search],
+  )
+
+  const establishmentSuggestions = useMemo(
+    () =>
+      [
+        ...new Set(
+          (employees.data ?? [])
+            .map((employee) => employee.establishment)
+            .filter((name): name is string => Boolean(name)),
+        ),
+      ].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    [employees.data],
   )
 
   const activeCount = (employees.data ?? []).filter(
@@ -127,6 +140,12 @@ export default function EmployeesPage() {
       cell: (row) => (
         <span className="text-muted-foreground tabular-nums">{row.registration_code ?? '—'}</span>
       ),
+    },
+    {
+      id: 'establishment',
+      header: 'Estabelecimento',
+      sortValue: (row) => row.establishment,
+      cell: (row) => <span className="text-muted-foreground">{row.establishment ?? '—'}</span>,
     },
     {
       id: 'department',
@@ -254,8 +273,9 @@ export default function EmployeesPage() {
                 <div className="space-y-1.5">
                   <EmployeeName employee={row} />
                   <p className="text-xs text-muted-foreground">
-                    {[row.position?.name, row.department?.name].filter(Boolean).join(' · ') ||
-                      'Sem lotação'}
+                    {[row.position?.name, row.department?.name, row.establishment]
+                      .filter(Boolean)
+                      .join(' · ') || 'Sem lotação'}
                     {' · '}
                     <span className="tabular-nums">
                       {formatDuration(row.contract_weekly_minutes)}/sem
@@ -295,6 +315,7 @@ export default function EmployeesPage() {
       <EmployeeFormDialog
         open={dialog.open}
         employee={dialog.employee}
+        establishmentSuggestions={establishmentSuggestions}
         onOpenChange={(open) => setDialog((state) => ({ ...state, open }))}
       />
       <ConfirmDialog

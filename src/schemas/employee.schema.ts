@@ -17,6 +17,7 @@ export const employeeSchema = z
     fullName: requiredText('Nome completo', 2, 120),
     displayName: optionalText(40),
     registrationCode: optionalText(30),
+    establishment: optionalText(80),
     email: optionalEmail,
     phone: optionalText(20),
     departmentId: optionalId,
